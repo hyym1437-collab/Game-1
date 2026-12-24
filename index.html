@@ -180,6 +180,7 @@ body.touch #chatB{top:auto;bottom:150px}body.touch #chat{top:auto;bottom:200px}
 
 /* tablets look like phones: job card under the top bar, needs stacked on the left */
 body.touch #obj{top:calc(max(10px,env(safe-area-inset-top)) + 56px)}body.touch #needs{flex-direction:column;gap:3px}body.touch #fps{display:none}body.touch #say{top:auto!important;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 190px)!important;max-width:min(560px,86vw);font-size:14px}@media (max-width:600px){body.touch #say{width:86vw;font-size:13px}}
+#pStats{display:inline-flex;align-items:center;gap:8px;font-size:13px}#pStats[hidden]{display:none}.likeb{pointer-events:auto;background:#ffffff1a;border:2px solid #ff4f7a88;color:#fff;border-radius:999px;padding:2px 12px;font:inherit;font-weight:800;font-size:15px;cursor:pointer}.likeb.on{background:#ff4f7a;border-color:#ff4f7a}@media (max-width:600px){#pStats{font-size:12px;gap:4px;white-space:nowrap}.likeb{padding:1px 8px;font-size:13px}#pVer{white-space:nowrap}#party .ptop{flex-wrap:wrap;justify-content:center;gap:5px}#party .ptop .chip{padding:4px 8px;font-size:12px;white-space:nowrap}#party .ptop .btn.sm{padding:4px 10px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -205,7 +206,7 @@ body.touch #obj{top:calc(max(10px,env(safe-area-inset-top)) + 56px)}body.touch #
   </form>
 </div>
 <div id="party" class="layer" hidden>
-  <div class="ptop pe"><span class="chip" id="pWho"></span><span class="chip money"></span><button class="btn ghost sm" id="pOut">خروج</button><span class="chip" id="pVer" style="font-size:11px;opacity:.75">نسخة 21 ديسمبر (3)</span></div>
+  <div class="ptop pe"><span class="chip" id="pWho"></span><span class="chip money"></span><button class="btn ghost sm" id="pOut">خروج</button><span class="chip" id="pStats" hidden><button class="likeb" id="pLike" title="لايك">🤍 0</button> <span id="pLive"></span></span><span class="chip" id="pVer" style="font-size:11px;opacity:.75">نسخة 24 ديسمبر</span></div>
   <div class="pbottom pe">
     <div id="pSlots"></div>
     <div class="prow"><button class="btn" id="pRdy" hidden>✋ مستعد</button><button class="btn big" id="pPlay">▶ العب<small id="pNext"></small></button></div>
@@ -2525,7 +2526,7 @@ function mockRoom(){ // local test double (two tabs, BroadcastChannel); only whe
 function mqttRoom(urls){ // outside Claude (e.g. GitHub Pages): free public MQTT brokers, no account. Same shape as the Claude room.
   const my=Math.random().toString(36).slice(2,10);let cls=null;
   const conns=()=>{if(cls)return cls;cls=urls.map(u=>{try{return mqtt.connect(u,{clientId:"mh_"+my+"_"+Math.random().toString(36).slice(2,6),reconnectPeriod:3000,connectTimeout:8000,clean:true,keepalive:30})}catch(e){return null}}).filter(Boolean);return cls};
-  return{join(name){const base="mohandis-alhay/v1/"+name+"/",peers={},subs=[];let mine={},iv=null;const cs=conns();
+  return{conns,join(name){const base="mohandis-alhay/v1/"+name+"/",peers={},subs=[];let mine={},iv=null;const cs=conns();
     const snap=()=>Object.values(peers).filter(p=>p.peer===my||Date.now()-p.seen<8000).map(p=>({peer:p.peer,isMe:p.peer===my,sameTab:p.peer===my,kind:"viewer",guest:false,by:null,presence:p.presence,updatedAt:p.seen}));
     const fire=()=>{const s=snap();subs.forEach(f=>{try{f({peers:s,joined:[],left:[],updated:[]})}catch(e){}})};
     const pub=o=>{const t=JSON.stringify(o);cs.forEach(c=>{if(c.connected)c.publish(base+my,t,{qos:0})})};
@@ -2649,6 +2650,28 @@ function onlTick(){if(!ONL.room)return;const ps=onlPeers();
 {const _cr=chatRender;chatRender=function(){if(ONL.room)CHAT.from=myName();_cr();if(ONL.room){$("chatWho").innerHTML="🌐 شات أونلاين · غرفة "+esc(ONL.code||"");if(onlPeers().length<2)$("chatL").innerHTML='<p class="chatn">تنتظر أصحابك يدخلون الغرفة…</p>'}}}
 {const _cS=chatSend;chatSend=function(){if(ONL.room)CHAT.from=myName();_cS();if(ONL.room)CHAT.from=myName()}}
 $("pOnl").onclick=()=>{initAudio();onlPanel()};
+
+// ================== LIKES + PLAYERS COUNT (web version only, free public MQTT, no account) ==================
+// Each device keeps one retained message per device under likes/ and seen/, so counts are "how many devices",
+// and nobody overwrites anyone else. live/ is a heartbeat every 10 s: players open right now.
+const STATS={base:"hyym-game1/v1/",likes:{},seen:{},live:{},on:false};
+function statsDev(){let d=null;try{d=localStorage.getItem("eng_dev")}catch(e){}if(!d){d=Math.random().toString(36).slice(2,12);try{localStorage.setItem("eng_dev",d)}catch(e){}}return d}
+function statsLiked(){try{return localStorage.getItem("eng_liked")==="1"}catch(e){return false}}
+function statsDraw(){const el=$("pStats");if(!el)return;const now=Date.now(),dev=statsDev();STATS.live[dev]=now;
+  const live=Object.values(STATS.live).filter(t=>now-t<25000).length,likes=Object.keys(STATS.likes).length,seen=Math.max(1,Object.keys(STATS.seen).length);
+  el.hidden=false;$("pLike").textContent=(statsLiked()?"❤️ ":"🤍 ")+likes;$("pLike").classList.toggle("on",statsLiked());
+  $("pLive").textContent=innerWidth<600?("🟢"+live+" · 👀"+seen):("🟢 "+live+" يلعبون الحين · 👀 "+seen+" دخلوا");$("pLive").title=live+" يلعبون الحين، و"+seen+" جهاز دخل اللعبة"}
+function statsPub(topic,msg,retain){(ONL.R&&ONL.R.conns?ONL.R.conns():[]).forEach(c=>{if(c.connected)c.publish(STATS.base+topic,msg,{qos:0,retain:!!retain})})}
+function statsStart(){if(STATS.on||ONL.kind!=="web"||!ONL.R||!ONL.R.conns)return;STATS.on=true;const dev=statsDev(),cs=ONL.R.conns();
+  const onMsg=(t,b)=>{if(!t.startsWith(STATS.base))return;const [kind,id]=t.slice(STATS.base.length).split("/");if(!id||id.length>20)return;const v=String(b);
+    if(kind==="likes"){if(v==="1")STATS.likes[id]=1;else delete STATS.likes[id]}else if(kind==="seen"){if(v)STATS.seen[id]=1}else if(kind==="live"){STATS.live[id]=Date.now()}else return;statsDraw()};
+  cs.forEach(c=>{c.on("message",onMsg);const sub=()=>{c.subscribe([STATS.base+"likes/+",STATS.base+"seen/+",STATS.base+"live/+"],{qos:0});
+      c.publish(STATS.base+"seen/"+dev,"1",{qos:0,retain:true});c.publish(STATS.base+"live/"+dev,"1",{qos:0});if(statsLiked())c.publish(STATS.base+"likes/"+dev,"1",{qos:0,retain:true})};
+    c.on("connect",sub);if(c.connected)sub()});
+  setInterval(()=>{statsPub("live/"+dev,"1");statsDraw()},10000);statsDraw()}
+$("pLike").onclick=()=>{const dev=statsDev(),v=!statsLiked();try{localStorage.setItem("eng_liked",v?"1":"0")}catch(e){}
+  if(v)STATS.likes[dev]=1;else delete STATS.likes[dev];statsPub("likes/"+dev,v?"1":"",true);statsDraw();if(v){try{beep(880,.08,"sine",.06)}catch(e){}}};
+{const t=setInterval(()=>{if(ONL.kind==="web"&&ONL.R){clearInterval(t);statsStart()}else if(ONL.kind&&ONL.kind!=="web")clearInterval(t)},500);setTimeout(()=>clearInterval(t),20000)}
 
 // online mode removed: local play only (same-device team turns still work)
 const NET={on:false,inGame:false,host:false,id:"me",code:"",members:[],names:{},ready:{},av:{},pend:0,actor:null};
