@@ -2543,7 +2543,7 @@ function mqttRoom(urls){ // outside Claude (e.g. GitHub Pages): free public MQTT
 const MQ_URLS=window.__mqttUrls||["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"];
 ONL.wait=!!(window.claude&&claude.use);if(ONL.wait)$("pOnl").hidden=false;
 (async()=>{try{if(window.__mockRoom){ONL.R=mockRoom();ONL.kind="mock"}else if(window.claude&&claude.use){ONL.R=await claude.use("room");ONL.kind="claude"}}catch(e){ONL.R=null}
-  if(!ONL.R&&window.mqtt&&(/^https?:$/.test(location.protocol)||window.__mqttUrls)){ONL.R=mqttRoom(MQ_URLS);ONL.kind="web"}
+  if(!ONL.R&&window.mqtt&&(/^(https?|file):$/.test(location.protocol)||window.__mqttUrls)){ONL.R=mqttRoom(MQ_URLS);ONL.kind="web"}
   ONL.wait=false;if(ONL.R)$("pOnl").hidden=false;if(!$("ecoP").hidden&&$("ecoP").dataset.src==="onl")onlPanel()})();
 const myName=()=>{const U=me();return U?U.name:"لاعب"};
 function onlPeers(){return ONL.room?ONL.room.peers().filter(p=>p.kind==="viewer"&&p.presence&&p.presence.n):[]}
@@ -2672,6 +2672,30 @@ function statsStart(){if(STATS.on||ONL.kind!=="web"||!ONL.R||!ONL.R.conns)return
 $("pLike").onclick=()=>{const dev=statsDev(),v=!statsLiked();try{localStorage.setItem("eng_liked",v?"1":"0")}catch(e){}
   if(v)STATS.likes[dev]=1;else delete STATS.likes[dev];statsPub("likes/"+dev,v?"1":"",true);statsDraw();if(v){try{beep(880,.08,"sine",.06)}catch(e){}}};
 {const t=setInterval(()=>{if(ONL.kind==="web"&&ONL.R){clearInterval(t);statsStart()}else if(ONL.kind&&ONL.kind!=="web")clearInterval(t)},500);setTimeout(()=>clearInterval(t),20000)}
+
+// ===== وش الجديد: تطلع مرة وحدة لكل نسخة =====
+const WN_VER="2024-12-24";
+const WN_TITLE="وش الجديد في نسخة 24 ديسمبر";
+const WN_ITEMS=[
+ "❤️ زر لايك فوق، وتشوف كم واحد يلعب الحين وكم واحد دخل اللعبة",
+ "📱 الشاشة صارت تناسب الجوال والآيباد والكمبيوتر",
+ "🌐 الأونلاين بغرف وكلمة سر، بدون أي حساب، بس افتح الرابط"
+];
+function wnShow(force){
+  let seen=null;try{seen=localStorage.getItem("eng_wn")}catch(e){}
+  if(!force&&seen===WN_VER)return;
+  if(document.getElementById("wnBox"))return;
+  const d=document.createElement("div");d.id="wnBox";
+  d.style.cssText="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#0009;padding:16px;direction:rtl";
+  d.innerHTML='<div style="background:#1d2733;color:#fff;border-radius:18px;max-width:420px;width:100%;padding:18px 20px;box-shadow:0 10px 40px #0008;font-family:inherit">'+
+   '<div style="font-size:20px;font-weight:800;margin-bottom:10px">✨ '+WN_TITLE+'</div>'+
+   WN_ITEMS.map(t=>'<div style="font-size:15px;line-height:1.6;margin:6px 0">'+t+'</div>').join("")+
+   '<button id="wnOk" style="margin-top:14px;width:100%;padding:10px;border:0;border-radius:12px;background:#ffb020;color:#222;font:inherit;font-weight:800;font-size:17px;cursor:pointer">يلا نلعب</button></div>';
+  document.body.appendChild(d);
+  const close=()=>{try{localStorage.setItem("eng_wn",WN_VER)}catch(e){}d.remove()};
+  document.getElementById("wnOk").onclick=close;d.onclick=e=>{if(e.target===d)close()};
+}
+setTimeout(()=>wnShow(),600);
 
 // online mode removed: local play only (same-device team turns still work)
 const NET={on:false,inGame:false,host:false,id:"me",code:"",members:[],names:{},ready:{},av:{},pend:0,actor:null};
