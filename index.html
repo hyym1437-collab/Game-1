@@ -206,7 +206,7 @@ body.touch #obj{top:calc(max(10px,env(safe-area-inset-top)) + 56px)}body.touch #
   </form>
 </div>
 <div id="party" class="layer" hidden>
-  <div class="ptop pe"><span class="chip" id="pWho"></span><span class="chip money"></span><button class="btn ghost sm" id="pOut">خروج</button><span class="chip" id="pStats" hidden><button class="likeb" id="pLike" title="لايك">🤍 0</button> <span id="pLive"></span></span><span class="chip" id="pVer" style="font-size:11px;opacity:.75">نسخة 24 ديسمبر</span></div>
+  <div class="ptop pe"><span class="chip" id="pWho"></span><span class="chip money"></span><button class="btn ghost sm" id="pOut">خروج</button><span class="chip" id="pStats" hidden><button class="likeb" id="pLike" title="لايك">🤍 0</button> <span id="pLive"></span></span><span class="chip" id="pVer" style="font-size:11px;opacity:.75">نسخة 25 ديسمبر</span></div>
   <div class="pbottom pe">
     <div id="pSlots"></div>
     <div class="prow"><button class="btn" id="pRdy" hidden>✋ مستعد</button><button class="btn big" id="pPlay">▶ العب<small id="pNext"></small></button></div>
@@ -1913,6 +1913,9 @@ const FIT_COLS=[0x2f6fd6,0xc62828,0x2e7d32,0x222222,0xf2f2f2,0xf4b324,0x6b6b70,0
 const HAIR_COLS=[0x1a1410,0x4a2f1c,0x8a6a40];
 const PLP=std({color:0x2c4f7c,roughness:.85}),PLB=MAT.boot.clone(),HAIRM=std({color:0x1a1410,roughness:.8});
 const FIT={};
+let FITSEX=null;
+// girl or boy: the open outfit panel wins, then the save, then the account
+function fitSex(){const p=document.getElementById("fitP");if(FITSEX&&p&&!p.hidden)return FITSEX;return (SAVE&&SAVE.sex)||(typeof me==="function"&&me()&&me().sex)||"m"}
 const SHEM=(()=>{const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d");x.fillStyle="#f4f1ea";x.fillRect(0,0,64,64);x.fillStyle="#c62828";
   for(let i=0;i<8;i++)for(let j=0;j<8;j++){if((i+j)%2===0)x.fillRect(i*8+1,j*8+1,6,6);else{x.fillRect(i*8+3,j*8+3,2,2)}}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,2);return t})();
 (function buildFit(){
@@ -1921,14 +1924,14 @@ const SHEM=(()=>{const c=document.createElement("canvas");c.width=c.height=64;co
   for(const l of[pl.legL,pl.legR])l.traverse(o=>{if(!o.isMesh)return;if(o.material===PLC){o.material=PLP;legMeshes.push(o)}else if(o.material===MAT.reflect)stripes.push(o);else if(o.material===MAT.boot){o.material=PLB;boots.push(o)}});
   FIT.legs=legMeshes;FIT.stripes=stripes;FIT.boots=boots;
   FIT.fore=[];for(const e of[pl.elL,pl.elR])e.children.forEach(o=>{if(o.isMesh&&o.material===MAT.skin)FIT.fore.push(o)});
-  pl.hips.children.forEach(o=>{if(o.geometry&&o.geometry.type==="CylinderGeometry"&&Math.abs(o.position.y-.04)<.01)FIT.belt=o});
+  pl.hips.children.forEach(o=>{if(o.geometry&&o.geometry.type==="CylinderGeometry"&&Math.abs(o.position.y-.04)<.01)FIT.belt=o});if(FIT.belt){FIT.beltM0=FIT.belt.material;FIT.beltG=std({color:0xff4fa3,roughness:.6})}
   // thobe skirt (moves with wind and walking)
   const sk=new THREE.Mesh(skirtG,PLC);sk.scale.set(.86,1,.72);sk.castShadow=true;sk.visible=false;pl.hips.add(sk);FIT.skirt=sk;clothAdd(sk,"skirt",1,"pl");
   // ghutra with a back flap that flutters
   const gh=new THREE.Group();pl.head.add(gh);const gm=std({color:0xffffff,roughness:.9,side:THREE.DoubleSide});FIT.ghM=gm;
   const cap=new THREE.Mesh(new THREE.SphereGeometry(.14,14,10,0,Math.PI*2,0,Math.PI*.58),gm);cap.scale.set(1,1.15,1.05);gh.add(cap);
   const fp=new THREE.Group();fp.position.y=-.02;gh.add(fp);const fl=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,.36,12,1,true,Math.PI*.4,Math.PI*1.2),gm);fl.position.y=-.14;fl.castShadow=true;fp.add(fl);clothAdd(fp,"flap",1.2,"pl");
-  for(const y of[.09,.06]){const ig=new THREE.Mesh(new THREE.TorusGeometry(.12,.02,6,18),MAT.dark);ig.rotation.x=Math.PI/2;ig.position.y=y;gh.add(ig)}
+  FIT.igal=[];for(const y of[.09,.06]){const ig=new THREE.Mesh(new THREE.TorusGeometry(.12,.02,6,18),MAT.dark);ig.rotation.x=Math.PI/2;ig.position.y=y;gh.add(ig);FIT.igal.push(ig)}
   gh.visible=false;FIT.gh=gh;
   // medium hair: strands at the back and a fringe, each on its own pivot
   const hair=new THREE.Group();pl.head.add(hair);FIT.hair=hair;
@@ -1936,24 +1939,38 @@ const SHEM=(()=>{const c=document.createElement("canvas");c.width=c.height=64;co
     const st=new THREE.Mesh(new THREE.BoxGeometry(.045,.17+Math.abs(Math.sin(i))*.03,.025),HAIRM);st.position.set(0,-.085,-.008);pv.add(st);clothAdd(pv,"hair",1,"pl")}
   for(let i=0;i<4;i++){const pv=new THREE.Group();pv.position.set(-.06+i*.04,.115,.085);pv.rotation.x=-.5;hair.add(pv);const st=new THREE.Mesh(new THREE.BoxGeometry(.04,.07,.02),HAIRM);st.position.y=-.03;pv.add(st);clothAdd(pv,"fringe",.6,"pl")}
   hair.visible=false;
+  const hl=new THREE.Group();pl.head.add(hl);FIT.hairL=hl;
+  for(let i=0;i<11;i++){const a=-1.25+i*(2.5/10);const pv=new THREE.Group();pv.position.set(Math.sin(a)*.115,.08,-Math.cos(a)*.115);pv.rotation.y=-a;hl.add(pv);
+    const st=new THREE.Mesh(new THREE.BoxGeometry(.05,.34+Math.abs(Math.sin(i*1.3))*.04,.026),HAIRM);st.position.set(0,-.17,-.01);pv.add(st);clothAdd(pv,"hair",.8,"pl")}
+  for(let i=0;i<5;i++){const pv=new THREE.Group();pv.position.set(-.07+i*.035,.12,.088);pv.rotation.x=-.45;hl.add(pv);const st=new THREE.Mesh(new THREE.BoxGeometry(.036,.08,.02),HAIRM);st.position.y=-.035;pv.add(st);clothAdd(pv,"fringe",.6,"pl")}
+  {const top=new THREE.Mesh(new THREE.SphereGeometry(.128,14,10,0,Math.PI*2,0,Math.PI*.5),HAIRM);top.scale.set(1,.9,1.05);top.position.y=.02;hl.add(top)}
+  hl.visible=false;
+  // ponytail that sticks out under a helmet or cap (girls)
+  const pt=new THREE.Group();pt.position.set(0,.02,-.12);pl.head.add(pt);{const k=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),HAIRM);pt.add(k);const pv=new THREE.Group();pv.position.set(0,-.01,-.02);pt.add(pv);const tl=new THREE.Mesh(new THREE.CylinderGeometry(.035,.015,.22,8),HAIRM);tl.position.y=-.11;tl.rotation.x=.15;pv.add(tl);clothAdd(pv,"hair",1.1,"pl")}
+  pt.visible=false;FIT.tail=pt;
+  // beard off for girls, small lips instead
+  FIT.beard=[];pl.head.traverse(o=>{if(o.isMesh&&o.material===beardM)FIT.beard.push(o)});
+  {const lp=new THREE.Mesh(new THREE.BoxGeometry(.04,.012,.016),std({color:0xc8506e,roughness:.5}));lp.position.set(0,-.043,.106);lp.visible=false;pl.head.add(lp);FIT.lips=lp}
   // hoodie hood
   const hood=new THREE.Group();hood.position.set(0,.6,-.08);pl.hips.add(hood);const hd=new THREE.Mesh(new THREE.SphereGeometry(.12,12,8,0,Math.PI*2,Math.PI*.35,Math.PI*.45),PLC);hd.scale.set(1.05,.7,.8);hd.rotation.x=-.5;hd.position.set(0,-.02,-.04);hood.add(hd);hood.visible=false;FIT.hood=hood;clothAdd(hood,"hood",.4,"pl");
 })();
+function f_short(){const f=(SAVE&&SAVE.fit)||{};return f.h==="short"}
 function applyOutfit(){if(typeof FIT==="undefined"||!FIT.legs)return;
   const eq=(SAVE&&SAVE.eq)||{},f=(SAVE&&SAVE.fit)||{k:"work"},suit=eq.suit&&ITEMS[eq.suit];const k=suit?"work":(FITS[f.k]?f.k:"work");FIT.k=k;
-  if(!suit){PLC.color.set(k==="thobe"?FITS.thobe.top:(f.c!==undefined&&k!=="work"?f.c:FITS[k].top)).convertSRGBToLinear()}
+  const girl=fitSex()==="f";FIT.girl=girl;FIT.beard.forEach(m=>m.visible=!girl);FIT.lips.visible=girl;
+  if(!suit){PLC.color.set(k==="thobe"?(girl?0x17171c:FITS.thobe.top):(f.c!==undefined&&k!=="work"?f.c:FITS[k].top)).convertSRGBToLinear()}
   PLP.color.copy(PLC.color);if(!suit&&FITS[k].pants!==undefined)PLP.color.set(FITS[k].pants).convertSRGBToLinear();
-  const thobe=k==="thobe";FIT.skirt.visible=thobe;FIT.legs.forEach(m=>m.visible=!thobe);FIT.stripes.forEach(m=>m.visible=k==="work");if(FIT.belt)FIT.belt.visible=k==="work";
-  PLB.color.set(thobe?0x5a3d22:k==="tee"?0xe6e6e6:k==="hoodie"?0x333333:0x3a2a1a).convertSRGBToLinear();
-  {const red=f.g==="red";FIT.ghM.color.set(0xffffff);if((FIT.ghM.map===SHEM)!==red){FIT.ghM.map=red?SHEM:null;FIT.ghM.needsUpdate=true}}
+  const thobe=k==="thobe";FIT.skirt.visible=thobe;FIT.legs.forEach(m=>m.visible=!thobe);FIT.stripes.forEach(m=>m.visible=k==="work");if(FIT.belt){FIT.belt.visible=k==="work";FIT.belt.material=girl?FIT.beltG:FIT.beltM0}
+  PLB.color.set(girl&&k==="work"?0x6a2a4a:thobe?(girl?0x1a1a1a:0x5a3d22):k==="tee"?0xe6e6e6:k==="hoodie"?0x333333:0x3a2a1a).convertSRGBToLinear();
+  {const red=f.g==="red"&&!girl;FIT.ghM.color.set(girl?0x1d1d22:0xffffff);if((FIT.ghM.map===SHEM)!==red){FIT.ghM.map=red?SHEM:null;FIT.ghM.needsUpdate=true}FIT.igal.forEach(m=>m.visible=!girl)}
   HAIRM.color.set(f.hc!==undefined?f.hc:HAIR_COLS[0]).convertSRGBToLinear();
   FIT.fore.forEach(m=>m.material=(thobe||k==="hoodie")?PLC:MAT.skin);
-  FIT.hood.visible=k==="hoodie";FIT.hairOn=!thobe&&f.h==="med";}
+  FIT.hood.visible=k==="hoodie";FIT.hairOn=!thobe&&f.h==="med"&&!girl;FIT.hairLOn=!thobe&&f.h!=="short"&&girl;}
 // wind: stronger with dust or rain, gusts come and go
 const WIND={t:0};
 function animCloth(dt){WIND.t+=dt;const t=WIND.t,wx=typeof G!=="undefined"?G.wx:null;const base=wx==="haze"?1:wx==="overcast"?.75:wx==="indoor"?.08:.4;
   const g=base*(.65+.35*Math.sin(t*.6)+.2*Math.sin(t*1.9));
-  if(FIT.gh){FIT.gh.visible=FIT.k==="thobe"&&!plHat&&!pl.helmet.visible;FIT.hair.visible=!!FIT.hairOn&&!plHat}
+  if(FIT.gh){FIT.gh.visible=FIT.k==="thobe"&&!plHat&&!pl.helmet.visible;FIT.hair.visible=!!FIT.hairOn&&!plHat;FIT.hairL.visible=!!FIT.hairLOn&&!plHat;FIT.tail.visible=!!FIT.girl&&FIT.k!=="thobe"&&f_short()===false&&(!!plHat||pl.helmet.visible)}
   const mv=G&&G.on?Math.min(1,Math.hypot(G.vx||0,G.vz||0)/6):0;
   for(const c of CLOTH){const o=c.o;if(!o.visible||(o.parent&&!o.parent.visible))continue;const m=c.who==="pl"?mv:0,ph=c.ph,a=c.amp;
     if(c.kind==="flap"){o.rotation.x=c.rx+a*(g*(.22+.1*Math.sin(t*7+ph))+m*.45);o.rotation.z=c.rz+a*g*.08*Math.sin(t*4.3+ph)}
@@ -1964,21 +1981,22 @@ function animCloth(dt){WIND.t+=dt;const t=WIND.t,wx=typeof G!=="undefined"?G.wx:
     else if(c.kind==="palm"){o.rotation.z=c.rz+g*.05*Math.sin(t*1.3+ph);o.rotation.x=c.rx+g*.035*Math.sin(t*1.1+ph*1.7)}}}
 // ---------- pick your free outfit ----------
 let fitDraft=null;
-let FITSEX=null;
 function openFit(first){FITSEX=SAVE.sex||(typeof me==="function"&&me()&&me().sex)||null;fitDraft=Object.assign({k:"tee",c:0x2f6fd6,h:"med",hc:HAIR_COLS[0],g:"white"},SAVE.fit||{});SAVE.fit=Object.assign({},fitDraft);applyOutfit();renderFit(first)}
-function renderFit(first){const f=fitDraft;let h='<h3 style="margin:0 0 6px">'+(first?"👋 اختار لبسك (مجاني)":"🧍 لبسك الأساسي (مجاني)")+'</h3><div class="fitg">';
-  for(const k in FITS)h+='<button class="btn sm '+(f.k===k?"":"ghost")+'" data-fitk="'+k+'">'+FITS[k].i+' '+FITS[k].n+'</button>';
+function renderFit(first){const f=fitDraft;let h='<h3 style="margin:0 0 6px">'+(first?"👋 اختار لبسك (مجاني)":"🧍 لبسك الأساسي (مجاني)")+'</h3>';
+  if(first||!SAVE.sex)h+='<div class="fitl">انت ولد ولا بنت؟</div><div class="fitc"><button class="btn sm '+(FITSEX==="m"?"":"ghost")+'" data-fsex="m">👦 ولد</button><button class="btn sm '+(FITSEX==="f"?"":"ghost")+'" data-fsex="f">👧 بنت</button></div>';
+  const girl=fitSex()==="f";h+='<div class="fitg">';
+  for(const k in FITS)h+='<button class="btn sm '+(f.k===k?"":"ghost")+'" data-fitk="'+k+'">'+(k==="thobe"&&girl?'🧕 عباية وشيلة':(k==="thobe"?'👳 ':FITS[k].i+' ')+(k==="thobe"&&girl?'':FITS[k].n))+'</button>';
   h+='</div>';
-  if(first||!SAVE.sex)h+='<div class="fitl">انت ولد ولا بنت؟ (لون خط الطريق)</div><div class="fitc"><button class="btn sm '+(FITSEX==="m"?"":"ghost")+'" data-fsex="m">👦 ولد</button><button class="btn sm '+(FITSEX==="f"?"":"ghost")+'" data-fsex="f">👧 بنت</button></div>';
   if(f.k==="tee"||f.k==="hoodie")h+='<div class="fitl">اللون</div><div class="fitc">'+FIT_COLS.map(c=>'<button class="fsw'+(f.c===c?' on':'')+'" data-fitc="'+c+'" style="background:#'+c.toString(16).padStart(6,"0")+'"></button>').join("")+'</div>';
-  if(f.k==="thobe")h+='<div class="fitl">الغترة</div><div class="fitc"><button class="btn sm '+(f.g!=="red"?"":"ghost")+'" data-fitg="white">بيضا</button><button class="btn sm '+(f.g==="red"?"":"ghost")+'" data-fitg="red">حمرا (شماغ)</button></div>';
-  else h+='<div class="fitl">الشعر</div><div class="fitc"><button class="btn sm '+(f.h!=="med"?"":"ghost")+'" data-fith="short">قصير</button><button class="btn sm '+(f.h==="med"?"":"ghost")+'" data-fith="med">متوسط</button>'+HAIR_COLS.map(c=>'<button class="fsw'+(f.hc===c?' on':'')+'" data-fithc="'+c+'" style="background:#'+c.toString(16).padStart(6,"0")+'"></button>').join("")+'</div>';
+  if(f.k==="thobe"&&girl){}
+  else if(f.k==="thobe")h+='<div class="fitl">الغترة</div><div class="fitc"><button class="btn sm '+(f.g!=="red"?"":"ghost")+'" data-fitg="white">بيضا</button><button class="btn sm '+(f.g==="red"?"":"ghost")+'" data-fitg="red">حمرا (شماغ)</button></div>';
+  else h+='<div class="fitl">الشعر</div><div class="fitc"><button class="btn sm '+(f.h!=="med"?"":"ghost")+'" data-fith="short">قصير</button><button class="btn sm '+(f.h==="med"?"":"ghost")+'" data-fith="med">'+(girl?"طويل":"متوسط")+'</button>'+HAIR_COLS.map(c=>'<button class="fsw'+(f.hc===c?' on':'')+'" data-fithc="'+c+'" style="background:#'+c.toString(16).padStart(6,"0")+'"></button>').join("")+'</div>';
   h+='<p class="hint" style="margin:6px 0;opacity:1;color:#ffd54f">⚠️ هذا اللبس المجاني تختاره مرة وحدة بس، وما تقدر تغيّره بعدين. بالشغل تلبس فوقه الخوذة والسترة، وتقدر تشتري ملابس زيادة من المحل.</p><button class="btn big" id="fitOk" style="width:100%">✓ تمام</button>';
   const el=$("fitP");el.innerHTML=h;el.hidden=false;
   el.querySelectorAll("[data-fitk]").forEach(b=>b.onclick=()=>{f.k=b.dataset.fitk;if(f.k==="hoodie"&&f.c===0x2f6fd6)f.c=0x6b6b70;upd()});
   el.querySelectorAll("[data-fitc]").forEach(b=>b.onclick=()=>{f.c=+b.dataset.fitc;upd()});
   el.querySelectorAll("[data-fitg]").forEach(b=>b.onclick=()=>{f.g=b.dataset.fitg;upd()});
-  el.querySelectorAll("[data-fsex]").forEach(b=>b.onclick=()=>{FITSEX=b.dataset.fsex;upd()});
+  el.querySelectorAll("[data-fsex]").forEach(b=>b.onclick=()=>{FITSEX=b.dataset.fsex;if(FITSEX==="f")f.h="med";upd()});
   el.querySelectorAll("[data-fith]").forEach(b=>b.onclick=()=>{f.h=b.dataset.fith;upd()});
   el.querySelectorAll("[data-fithc]").forEach(b=>b.onclick=()=>{f.hc=+b.dataset.fithc;upd()});
   $("fitOk").onclick=()=>{if((first||!SAVE.sex)&&!FITSEX){$("fitOk").textContent="⚠️ اختار ولد ولا بنت فوق أول";return}if(FITSEX)SAVE.sex=FITSEX;SAVE.fit=Object.assign({},f);if(SAVE.eq&&SAVE.eq.suit&&first)SAVE.eq.suit=null;save();applyCosmetics();el.hidden=true;ding&&ding()};
@@ -2185,9 +2203,18 @@ const PX=42,PZ=0;
 function slotPos(i){if(!i)return[PX,PZ];const k=Math.ceil(i/2),s=i%2?-1:1;return[PX+s*k*1.15,PZ-k*.45]}
 function pm(){if(NET.on)return NET.members.filter(i=>i!==NET.id).map(id=>({id,name:tname(id),ready:!!NET.ready[id]}));return party().map(n=>({id:n,name:n,ready:!!PREADY[n]}))}
 function party(){const U=me();if(!U)return[];U.party=(U.party||[]).filter(n=>USERS[uKey(n)]&&U.friends.includes(n)).slice(0,9);return U.party}
+// girl or boy of another player: local account, or the online room
+function sexOf(name){try{const U=USERS[uKey(name)];if(U&&U.sex)return U.sex}catch(e){}try{if(typeof onlPeers==="function")for(const p of onlPeers())if(String(p.presence.n)===name)return p.presence.sx}catch(e){}return"m"}
+// a teammate who is a girl: long hair, and a black abaya with shayla instead of a thobe
+function girlize(P,abaya){const hm=std({color:0x2a1c14,roughness:.85}),H=P.head||(P.g.getObjectByName&&P.g.getObjectByName("head"));if(!H)return;
+  if(abaya){
+    const sm=std({color:0x1d1d22,roughness:.9,side:THREE.DoubleSide});const cap=new THREE.Mesh(new THREE.SphereGeometry(.14,14,10,0,Math.PI*2,0,Math.PI*.58),sm);cap.scale.set(1,1.15,1.05);H.add(cap);
+    const fl=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,.36,12,1,true,Math.PI*.4,Math.PI*1.2),sm);fl.position.y=-.16;H.add(fl)}
+  else{const top=new THREE.Mesh(new THREE.SphereGeometry(.128,14,10,0,Math.PI*2,0,Math.PI*.5),hm);top.scale.set(1,.9,1.05);top.position.y=.02;H.add(top);
+    const back=new THREE.Mesh(new THREE.BoxGeometry(.2,.32,.05),hm);back.position.set(0,-.12,-.1);H.add(back)}}
 function npcFor(name){let P=npcCache[name];if(!P){const r=srand([...name].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7));
-  const th=r()<.45;P=makePerson({thobe:th,ghutra:th,noPPE:true,noStripes:true,coverM:std({color:th?0xf7f7f2:[0x3c6e47,0x7a3b3b,0x3b4f7a,0x6b5a2e,0x555555,0x2e6b6b,0x8a5a2a,0x4a3b6b][Math.floor(r()*8)],roughness:.85}),helmetM:std({color:[0xf4f4f0,0x2f6fd6,0xc62828,0xf4b324][Math.floor(r()*4)],roughness:.45})});
-  P.vest.visible=false;P.tag=nameTag(name,"rgba(31,93,58,.85)");P.tag.position.y=2.2;P.g.add(P.tag);npcCache[name]=P}return P}
+  const girl=sexOf(name)==="f",th=r()<.45;P=makePerson({thobe:th,ghutra:th&&!girl,beard:!girl,noPPE:true,noStripes:true,coverM:std({color:th?(girl?0x17171c:0xf7f7f2):[0x3c6e47,0x7a3b3b,0x3b4f7a,0x6b5a2e,0x555555,0x2e6b6b,0x8a5a2a,0x4a3b6b][Math.floor(r()*8)],roughness:.85}),helmetM:std({color:[0xf4f4f0,0x2f6fd6,0xc62828,0xf4b324][Math.floor(r()*4)],roughness:.45})});
+  if(girl)girlize(P,th);P.vest.visible=false;P.tag=nameTag(name,"rgba(31,93,58,.85)");P.tag.position.y=2.2;P.g.add(P.tag);npcCache[name]=P}return P}
 function buildParty(){
   lobbyNPC.forEach(P=>P.g.visible=false);lobbyNPC=[];
   if(!partyG){partyG=new THREE.Group();scene.add(partyG);
@@ -2674,12 +2701,13 @@ $("pLike").onclick=()=>{const dev=statsDev(),v=!statsLiked();try{localStorage.se
 {const t=setInterval(()=>{if(ONL.kind==="web"&&ONL.R){clearInterval(t);statsStart()}else if(ONL.kind&&ONL.kind!=="web")clearInterval(t)},500);setTimeout(()=>clearInterval(t),20000)}
 
 // ===== وش الجديد: تطلع مرة وحدة لكل نسخة =====
-const WN_VER="2024-12-24";
-const WN_TITLE="وش الجديد في نسخة 24 ديسمبر";
+const WN_VER="2026-12-25";
+const WN_TITLE="وش الجديد في نسخة 25 ديسمبر";
 const WN_ITEMS=[
- "❤️ زر لايك فوق، وتشوف كم واحد يلعب الحين وكم واحد دخل اللعبة",
- "📱 الشاشة صارت تناسب الجوال والآيباد والكمبيوتر",
- "🌐 الأونلاين بغرف وكلمة سر، بدون أي حساب، بس افتح الرابط"
+ "👧 البنت صارت شكلها بنت: شعر طويل وبدون لحية",
+ "👷‍♀️ لبس العمل للبنات: ذيل حصان تحت الخوذة وحزام وردي",
+ "🧕 للبنات عباية وشيلة بدال الثوب والغترة",
+ "👫 أصحابك البنات في الفريق يطلعون بنات بعد"
 ];
 function wnShow(force){
   let seen=null;try{seen=localStorage.getItem("eng_wn")}catch(e){}
