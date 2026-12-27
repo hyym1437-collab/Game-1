@@ -95,8 +95,8 @@ function ferry(q,ms,c,dt,out,pl){const b=ms[0],l=waiting();
   if(got.length)ph(out,b,'استلمت المتهم، رايح للمركز');goHome(q)}
 // an order from a player: stand by him, follow him, or guard a place until told otherwise or the time is up. Any suspect nearby is arrested, then the order goes on
 function escort(q,ms,dt,out,pl){const b=ms[0],p=q.meet?pl.get(q.meet):q.pt;q.left=(q.left??50)-dt;if(!p||q.left<0){q.meet=0;q.pt=null;q.left=null;goHome(q);return}
-  const thr=S.npc.filter(n=>(n.st==4||n.st==5)&&D(n,p)<32).sort((x,y)=>D(x,b)-D(y,b))[0];if(thr&&!(q.still>S.t)){nab(thr,ms,dt,out);return}
   if(D(p,b)>62&&(q.meet?!(Math.abs(p.v||0)>14):1)){const l=q.left;go(q,p.x,p.z,14,0);q.left=l;return}
+  const thr=S.npc.filter(n=>(n.st==4||n.st==5)&&D(n,p)<32).sort((x,y)=>D(x,b)-D(y,b))[0];if(thr&&!(q.still>S.t)){nab(thr,ms,dt,out);return}
   ms.forEach((m,i)=>{const a=i*2.6+q.i,r=q.pt?3.2:1.9+(i>1?1:0),x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;if(Math.hypot(m.x-x,m.z-z)>1.5+(q.meet?.8:0)){to(m,x,z,D(p,m)>9?5.8:3.2,dt);m.an=D(p,m)>9?2:1}else{m.an=0;m.pa=null}})}
 function patrol(q,ms,c,dt,out,hum,pl){const b=ms[0];
   if(q.s==0||q.idle){const wait=q.call?0:hum[2]+hum[5]?16:3;const k=S.cr.filter(k=>k.rep&&k.s<3&&S.npc[k.n].st!=12&&(k.tr||0)<3&&!S.sq.some(o=>o!=q&&o.s&&(o.job==k.id||o.gid==k.g||S.cr.find(c=>c.id==o.job)?.g==k.g))).sort((x,y)=>D(x,c)-D(y,c))[0];if(k){k.age=(k.age||0)+dt;if(k.age>wait){q.job=k.id;q.call=0;q.idle=0;k.tr=(k.tr||0)+1;go(q,k.x,k.z,20,0);if(k.tr==1)ph(out,b,any(['استلمنا بلاغ ','معنا بلاغ ','طالعين على بلاغ '])+KIND[k.k]+any(['، دقايق ونوصل','، بالطريق','']))}}
