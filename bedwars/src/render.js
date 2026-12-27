@@ -118,5 +118,6 @@ export class View{
     this.shake=Math.max(0,this.shake-dt*1.4);if(this.shake){this.cam.rotation.z=(Math.random()-.5)*.06*this.shake;this.cam.position.y+=(Math.random()-.5)*.25*this.shake}else this.cam.rotation.z=0;
     const c=o.focus||me;this.sun.target.position.set(Math.round(c.x),G,Math.round(c.z));this.sun.position.set(Math.round(c.x)+38,G+46,Math.round(c.z)+31);
     this.sky.position.copy(this.cam.position);this.r.render(this.s,this.cam)}
-  low(){this.r.setPixelRatio(1);this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.map?.dispose();this.sun.shadow.map=null}
+  phone(){this.r.setPixelRatio(Math.min(devicePixelRatio,1.5));this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.map?.dispose();this.sun.shadow.map=null;this.size()}
+  low(n=1){this.r.setPixelRatio(n>1?.75:1);if(n>1)this.sun.castShadow=false;this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.map?.dispose();this.sun.shadow.map=null}
 }
