@@ -183,4 +183,5 @@ for(const b of document.querySelectorAll('.cam button'))b.onclick=()=>{setFree(!
 addEventListener('beforeunload',()=>net?.close());if(/^#[A-Z0-9]{5}$/i.test(location.hash))$('#rc').value=location.hash.slice(1).toUpperCase();
 window.__t={sim(d){control(d);g.step(d);if(g.ev.length)events();if(net?.isHost&&net.g===g)net.tick(d)},get g(){return g},get me(){return me},tick,keys,setSlot,openShop,get view(){return view},press:l=>{LB=l},use,target,ui,mouse:(x,y)=>{mx=x;my=y},cam:(y,p)=>{cy=y;cp=p},setFree,get net(){return net},get hov(){return hov},get mode(){return mode}};
 const boot=()=>{newGame();ui('menu');requestAnimationFrame(n=>{last=n;loop(n)})};
-Promise.race([Promise.all(['700 40px "Baloo Bhaijaan 2"','40px Lalezar'].map(f=>document.fonts.load(f,'فلوس'))),new Promise(r=>setTimeout(r,1500))]).then(boot,boot);
+const boot0=()=>{try{boot()}catch(e){console.error(e);document.body.dataset.m='nogl'}};
+Promise.race([Promise.all(['700 40px "Baloo Bhaijaan 2"','40px Lalezar'].map(f=>document.fonts.load(f,'فلوس'))),new Promise(r=>setTimeout(r,1500))]).then(boot0,boot0);
