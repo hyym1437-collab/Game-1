@@ -4,7 +4,7 @@ import{makeCity,push,P as BP,NX,NZ,WX,WZ,HB,AREA,rng,addr}from'./city.js';import
 const $=s=>document.querySelector(s),cv=$('#cv'),KEY='hussain.riyal.1';const db={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}};
 let touch=matchMedia('(pointer:coarse)').matches;const small=touch||innerWidth<800;
 await Promise.race([Promise.all(['700 40px "Aref Ruqaa"','700 40px "IBM Plex Sans Arabic"','500 15px "IBM Plex Sans Arabic"'].map(f=>document.fonts.load(f,'ريال واحد 123'))),new Promise(r=>setTimeout(r,3000))]);
-const city=makeCity(),W=new World(cv,city,{phone:small});const keys={};let yaw=-Math.PI/2,pit=.2,dist=5,mode='title',busy=0,joy={x:0,y:0,run:0},me=null,vm=null,drv=null,last=0,acc=0,near=null,hudT=0,slow=0,fpsN=0,claims={};
+const fail=t=>{$('#sb').innerHTML='';$('#er').hidden=false;$('#er').textContent=t};const city=makeCity();let W;try{W=new World(cv,city,{phone:small})}catch(e){fail('متصفحك أو جهازك مو مفعّل فيه الرسم ثلاثي الأبعاد (WebGL). جرّب Chrome أو Edge، وتأكد إن «تسريع الرسومات» شغال في إعدادات المتصفح.');throw e}const keys={};let yaw=-Math.PI/2,pit=.2,dist=5,mode='title',busy=0,joy={x:0,y:0,run:0},me=null,vm=null,drv=null,last=0,acc=0,near=null,hudT=0,slow=0,fpsN=0,claims={};
 const read=k=>{try{const s=JSON.parse(db.get(k));return good(s)?s:null}catch{return null}},good=s=>s&&typeof s==='object'&&s.v===1&&s.homes&&s.chats&&Number.isFinite(s.money)&&Number.isFinite(s.t),store=()=>read(KEY)||read(KEY+'.bak');
 const coc={};let svN=0,svE=0;
 const X=window.X={city,W,snd,P:{x:190,z:322,y:.15,v:0,yaw:-Math.PI/2},in:null,out:null,wp:null,net:null,claims,coc,muted:db.get('hussain.riyal.mute')==='1',get touch(){return touch},
