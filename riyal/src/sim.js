@@ -1,10 +1,10 @@
 // قوانين الحياة: الوقت، الفلوس، البيوت، النزلاء، الوظايف. ما فيها رسم
-import{HT,BUY,OUT,AMEN,DECOR,JOBS,CERT,CV,RANK,TUBE,PLAQ,PLACES,IV,VID,COM,VEH,DAYS,SK}from'./data.js';
+import{HT,BUY,OUT,AMEN,DECOR,JOBS,CERT,CV,RANK,TUBE,PLAQ,PLACES,VID,COM,VEH,DAYS,SK}from'./data.js';
 import{rng,addr}from'./city.js';import{person}from'./people.js';import{newCo,coNight,coAnswer,coPrice}from'./co.js';
 export const cl=(v,a=0,b=100)=>Math.max(a,Math.min(b,v)),D=1440;
-export const fresh=(name,look)=>({v:1,id:Math.random().toString(36).slice(2,10),name,look,t:8*60,money:1,fit:0,rep:20,sk:{hand:0,math:0,mem:0,quick:0,talk:0},cert:{},study:null,job:null,cool:{},pend:[],homes:{},main:null,beds:0,chats:{},vids:[],subs:0,lk:0,plq:0,buzz:{},tx:[],veh:null,les:0,mkt:1,off:{},pos:null,st:{guests:0,earned:0,shifts:0},goal:0,cos:{},gar:[],esc:[]});
+export const fresh=(name,look)=>({v:1,id:Math.random().toString(36).slice(2,10),name,look,t:8*60,money:1,fit:0,rep:20,sk:{hand:0,math:0,mem:0,quick:0,talk:0},cert:{},study:null,job:null,cool:{},pend:[],homes:{},main:null,beds:0,chats:{},vids:[],subs:0,lk:0,plq:0,buzz:{},tx:[],veh:'bike',les:0,mkt:1,off:{},pos:null,st:{guests:0,earned:0,shifts:0},goal:0,cos:{},gar:['bike'],esc:[]});
 // حفظ قديم؟ نكمّل الناقص
-export const fix=S=>{if(S.lk===undefined)S.lk=(S.vids||[]).reduce((a,v)=>a+(v.l||0),0);for(const v of S.vids||[])v.t??=(v.d-1)*1440;const f=fresh(S.name,S.look);for(const k in f)if(S[k]===undefined)S[k]=f[k];if(S.veh&&!S.gar.includes(S.veh))S.gar.push(S.veh);for(const k of['hunger','energy','clean'])delete S[k];return S};
+export const fix=S=>{if(S.lk===undefined)S.lk=(S.vids||[]).reduce((a,v)=>a+(v.l||0),0);for(const v of S.vids||[])v.t??=(v.d-1)*1440;const f=fresh(S.name,S.look);for(const k in f)if(S[k]===undefined)S[k]=f[k];if(S.veh&&!S.gar.includes(S.veh))S.gar.push(S.veh);if(!S.gar.includes('bike'))S.gar.push('bike');if(!S.veh)S.veh='bike';S.look=S.look&&Number.isInteger(S.look.ch)?S.look:{ch:0,f:0};for(const k of['hunger','energy','clean'])delete S[k];return S};
 export class Life{
   constructor(S,city){this.S=S;this.c=city;this.ev=[];this.rand=Math.random}
   get day(){return Math.floor(this.S.t/D)+1}get min(){return this.S.t%D}get hr(){return this.min/60}get wd(){return(this.day-1)%7}
@@ -17,7 +17,7 @@ export class Life{
   up(k,n=1){const s=this.S.sk,b=Math.floor(s[k]);s[k]=cl(s[k]+n*(1-s[k]/13),0,10);if(Math.floor(s[k])>b)this.note(`زادت مهارة ${SK[k]} عندك إلى ${Math.floor(s[k])}`,'g')}
   // ───── الرسائل
   chat(id){return this.S.chats[id]||(this.S.chats[id]={m:[],rel:id[0]==='l'?10:20,un:0,t:this.S.t})}
-  get(id,t,ask){const c=this.chat(id);c.m.push({me:0,t,d:this.S.t});if(c.m.length>60)c.m.shift();c.un++;c.t=this.S.t;if(ask)c.ask=ask;this.say('msg',{id,t})}
+  get(id,t,ask){if(this.fx)t=this.fx(t);const c=this.chat(id);c.m.push({me:0,t,d:this.S.t});if(c.m.length>60)c.m.shift();c.un++;c.t=this.S.t;if(ask)c.ask=ask;this.say('msg',{id,t})}
   sent(id,t){const c=this.chat(id);c.m.push({me:1,t,d:this.S.t});if(c.m.length>60)c.m.shift();c.t=this.S.t;return c}
   rel(id,n){const c=this.chat(id);c.rel=cl(c.rel+n)}
   // ───── الوقت
@@ -65,10 +65,10 @@ export class Life{
   // ───── الوظايف
   look(j){const S=this.S,f=JOBS[j].fit;return cl(.62+(S.fit>f?.3:S.fit===f?.24:S.fit===f-1?-.12:-.36)+(S.hair>=this.day?.14:0),0,1)}
   lookSay(j){const S=this.S,f=JOBS[j].fit;return(S.fit<f?`لبسك ما يناسب الوظيفة، يبي لها «${OUT[f].n}»`:S.fit>f?'مظهرك ممتاز، واضح إنك مهتم':'مظهرك مناسب')+(S.hair>=this.day?'، وحلاقتك مرتبة.':'.')}
-  can(j,p){const S=this.S,J=JOBS[j];if(S.job?.k===j)return'أنت تشتغل هنا';if(p&&S.cos[p])return'أنت صاحب الشركة';if(S.pend.some(p=>p.j===j))return'قابلتهم، وتنتظر الرد';if(S.cool[j]>this.day)return`رفضوك قبل. جرّب بعد ${S.cool[j]-this.day} يوم`;if(J.cert&&!S.cert[J.cert])return'لازم '+CERT[J.cert].n;if(this.hr<6||this.hr>=22)return'المقابلات من 6 الصبح إلى 10 الليل';return''}
-  judge(j,place,ans,test){const S=this.S,J=JOBS[j],look=this.look(j),ref=S.ref?.j===j&&S.ref.d>=this.day,score=look*.26+ans*.34+test*.4+S.sk.talk*.008+(S.rep-20)*.0012+(ref?.1:0),ok=score>=J.need&&test>=.3&&ans>=.25,low=[[look,'لبسك يبي له ترتيب.'],[ans,'أجوبتك في المقابلة كانت ضعيفة.'],[test,'الاختبار العملي يبي له تدريب.']].sort((a,b)=>a[0]-b[0])[0][1];
+  can(j,p){const S=this.S,J=JOBS[j];if(S.job?.k===j)return'أنت تشتغل هنا';if(p&&S.cos[p])return'أنت صاحب الشركة';if(S.pend.some(p=>p.j===j))return'قابلتهم، وتنتظر الرد';if(S.cool[j]>this.day)return`رفضوك قبل. جرّب بعد ${S.cool[j]-this.day} يوم`;if(J.cert&&!S.cert[J.cert])return'لازم '+CERT[J.cert].n;if(this.hr<6||this.hr>=23.5)return'المقابلات من 6 الصبح إلى 11:30 الليل';return''}
+  judge(j,place,test){const S=this.S,J=JOBS[j],look=this.look(j),ref=S.ref?.j===j&&S.ref.d>=this.day,score=look*.36+test*.6+S.sk.talk*.008+(S.rep-20)*.0012+(ref?.1:0),ok=score>=J.need&&test>=.35,low=look<test?'لبسك ومظهرك يبي لهم ترتيب.':'التجربة العملية يبي لها سرعة أكثر.';
     this.up('talk',.35);this.advance(45);if(ref)S.ref=null;const fast=J.need<.5;
-    if(fast){if(!ok)S.cool[j]=this.day+1}else S.pend.push({j,p:place,ok,why:low,d:this.day+1});return{ok,fast,score,look,ans,test,why:low}}
+    if(fast){if(!ok)S.cool[j]=this.day+1}else S.pend.push({j,p:place,ok,why:low,d:this.day+1});return{ok,fast,score,look,test,why:low}}
   hire(j,p){if(this.S.job)this.S.job=null;this.S.job={k:j,place:p,lv:0,days:0,trial:3,perf:[],last:0,miss:0,from:this.day+1};this.chat('m:'+p);this.say('hired',j)}
   fire(){const j=this.S.job;if(!j)return;this.S.cool[j.k]=this.day+6;this.S.job=null;this.say('fired',j.k)}
   title(j=this.S.job){return JOBS[j.k].co?`${JOBS[j.k].n}، ${j.trial>0?RANK[0]:RANK[Math.min(6,j.lv+1)]}`:JOBS[j.k].n}

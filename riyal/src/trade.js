@@ -1,7 +1,7 @@
 // التبادل بين الأصحاب: كل طرف تنحجز أغراضه لين يتم الاتفاق، ولو انقطع الاتصال ترجع لصاحبها
 import{PLACES,VEH,HT,CV}from'./data.js';import{addr}from'./city.js';
 const int=(v,b)=>Number.isInteger(v)&&v>=0&&v<=b,arr=(a,f)=>Array.isArray(a)&&a.length<=60&&a.every(f)&&new Set(a.map(x=>x?.id??x)).size===a.length;
-const hid=h=>typeof h==='string'&&/^h\d{1,3}$/.test(h),cid=c=>typeof c==='string'&&Object.hasOwn(CV,c),vid=v=>typeof v==='string'&&Object.hasOwn(VEH,v);
+const hid=h=>typeof h==='string'&&/^h\d{1,3}$/.test(h),cid=c=>typeof c==='string'&&Object.hasOwn(CV,c),vid=v=>typeof v==='string'&&v!=='bike'&&Object.hasOwn(VEH,v);
 const AM=['wifi','ac','tv','kit'];
 export function okT(v){if(!v||typeof v!=='object'||typeof v.id!=='string'||!/^\w{3,16}$/.test(v.id))return null;const o={id:v.id};
   if(v.g){const g=v.g;if(!int(g.m,1e12)||!arr(g.h,x=>x&&hid(x.id))||!arr(g.c,x=>x&&cid(x.id))||!arr(g.v,vid))return null;const n=(x,a,b,d)=>Number.isFinite(x)?Math.max(a,Math.min(b,x)):d;o.g={m:g.m,h:g.h.map(x=>({id:x.id,decor:n(x.decor,0,3,0)|0,beds:n(x.beds,0,10,0)|0,clean:n(x.clean,0,100,60),price:n(x.price,1,9999,50)|0,am:Object.fromEntries(AM.filter(k=>x.am?.[k]).map(k=>[k,1]))})),c:g.c.map(x=>({id:x.id,emp:n(x.emp,0,15,3)|0,q:n(x.q,5,100,60),lv:n(x.lv,0,5,0)|0,mgr:x.mgr?1:0})),v:[...g.v]}}
