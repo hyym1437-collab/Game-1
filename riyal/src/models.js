@@ -9,7 +9,7 @@ const lathe=(p,c,sz=.68,n=18)=>tint(new T.LatheGeometry([...p].reverse().map(([r
 const limb=(r0,r1,l,c,y=0)=>lathe([[0,y+r0*.8],[r0*.75,y+r0*.55],[r0,y],[(r0+r1)/2*1.04,y-l*.5],[r1,y-l],[r1*.6,y-l-r1*.3],[0,y-l-r1*.35]],c,1,10);
 const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.82});
 const cache=new Map();
-function parts(o){const key=[o.dress,o.c1,o.c2,o.skin,o.shem,o.beard,o.hair,o.f,o.helmet,o.cap,o.old,o.suit,o.hs,o.hij].join();if(cache.has(key))return cache.get(key);const b=[],sk=o.skin,th=0xf1efe8,ab=0x17171b;
+function parts(o){const key=[o.dress,o.c1,o.c2,o.skin,o.shem,o.beard,o.hair,o.f,o.helmet,o.cap,o.old,o.suit,o.hs,o.hij,o.tc,o.ac,o.bd,o.st,o.sh,o.hd,o.tr,o.vt,o.jk,o.ct,o.tie,o.sc,o.blt,o.ep,o.pc,o.bs,o.sp,o.shoe].join();if(cache.has(key))return cache.get(key);const b=[],sk=o.skin,th=o.tc||0xf1efe8,ab=o.ac||0x17171b;
   // الراس
   b.push(sph(.108,sk,0,1.6,.005,.9,1.16,1),sph(.015,sk,0,1.592,.108,.85,1.5,1.1,8,6),tint(new T.CylinderGeometry(.052,.06,.12,10).translate(0,1.46,0),sk));
   for(const s of[-1,1])b.push(sph(.0165,0xf4f1ec,s*.038,1.622,.094,1.2,.75,.6,8,6),sph(.0098,0x1c120c,s*.038,1.622,.104,1,1,.6,8,6),box(.036,.008,.012,o.old&&!o.f?0x77736d:0x1d1511,s*.038,1.65,.1));
@@ -35,9 +35,24 @@ function parts(o){const key=[o.dress,o.c1,o.c2,o.skin,o.shem,o.beard,o.hair,o.f,
   if(long)b.push(lathe([[.0,1.41],[.09,1.405],[.185,1.36],[.215,1.26],[.2,1.05],[.195,.9],[.21,.6],[.235,.2],[.25,.09]],robe,.7));
   else b.push(lathe([[0,1.41],[.09,1.405],[.19,1.36],[.215,1.24],[.19,1.05],[.182,.93],[.185,.88],[0,.88]],o.c1,.66),lathe([[.187,.93],[.186,.9],[.19,.84],[.12,.76],[0,.76]],o.c2,.66),box(.37,.03,.25,0x2b1c12,0,.915,0));
   if(o.dress==='thobe')b.push(box(.012,.34,.008,0xd6d2c6,0,1.22,.152));
-  if(o.suit){b.push(tint(new T.CylinderGeometry(.03,.008,.3,4).scale(1,1,.3).translate(0,1.22,.148),0x7b1f2b),box(.1,.3,.004,0xf3f3f0,0,1.24,.143))}
-  const arm=[limb(.052,.045,.56,long||o.suit?robe:o.c1),sph(.043,sk,0,-.6,.005,.8,1.25,1.1,8,6)];
-  const leg=long?[limb(.05,.045,.62,o.dress==='thobe'?th:0x222226,-.18),sph(.06,o.dress==='thobe'?0x6b4a2f:0x191919,0,-.83,.05,.75,.55,1.7,8,6)]:[limb(.078,.06,.8,o.c2),sph(.062,0x1f1b19,0,-.83,.045,.78,.62,1.75,8,6)];
+  if(o.suit){b.push(tint(new T.CylinderGeometry(.03,.008,.3,4).scale(1,1,.3).translate(0,1.22,.148),o.tie||0x7b1f2b),box(.1,.3,.004,0xf3f3f0,0,1.24,.143))}
+  // إضافات الملابس: قشرة مفتوحة من قدام فوق اللبس
+  const shell=(pts,c,gap,k=.7)=>{const g=new T.LatheGeometry([...pts].reverse().map(([q,y])=>new T.Vector2(q,y)),22,gap,Math.PI*2-gap*2).scale(1,1,k),n=g.index.array.slice(),e=[];for(let i=0;i<n.length;i+=3)e.push(n[i],n[i+1],n[i+2],n[i],n[i+2],n[i+1]);const N=g.attributes.normal.array.slice();g.setIndex(e);g.computeVertexNormals();g.attributes.normal.array.set(N);return tint(g,c)},ring=(R,t,y,c,k=.68)=>tint(new T.TorusGeometry(R,t,6,24).rotateX(1.57).scale(1,1,k).translate(0,y,0),c);
+  if(o.bd)for(let i=0;i<5;i++)b.push(ring([.187,.189,.196,.206,.213][i],.008,1.0+i*.065,o.bd,.67));
+  if(o.st&&!o.tr)b.push(ring(.209,.016,1.2,o.st,.67),box(.07,.09,.006,o.st,.07,1.3,.137));if(o.tr)b.push(box(.012,.4,.006,o.st,0,1.15,.139),ring(.19,.01,1.3,o.st,.7));
+  if(o.hd)b.push(tint(new T.TorusGeometry(.1,.04,8,18).rotateX(1.35).scale(1.05,1,.95).translate(0,1.42,-.035),o.c1),box(.2,.1,.02,new T.Color(o.c1).multiplyScalar(.8).getHex(),0,1.02,.125),box(.008,.12,.008,0xf0f0ee,-.03,1.33,.135),box(.008,.12,.008,0xf0f0ee,.03,1.33,.135));
+  if(o.vt)b.push(shell([[.1,1.412],[.198,1.368],[.226,1.24],[.21,1.05],[.205,.93],[.208,.9]],o.vt,.42));
+  if(o.jk)b.push(shell([[.1,1.415],[.2,1.37],[.23,1.24],[.212,1.05],[.207,.92],[.21,.86]],o.jk,.36),...[-1,1].map(q=>tint(new T.BoxGeometry(.045,.2,.01).rotateZ(q*.28).translate(q*.085,1.31,.152),new T.Color(o.jk).multiplyScalar(.75).getHex())));
+  if(o.ct)b.push(shell([[.1,1.418],[.202,1.374],[.232,1.25],[.218,1.05],[.225,.8],[.25,.45],[.265,.3]],o.ct,.38,.74));
+  if(o.sc)b.push(tint(new T.TorusGeometry(.082,.034,8,18).rotateX(1.45).translate(0,1.435,.005),o.sc),box(.07,.26,.02,o.sc,.05,1.29,.158));
+  if(o.tie&&!o.suit)b.push(tint(new T.CylinderGeometry(.026,.008,.3,4).scale(1,1,.3).translate(0,1.22,.146),o.tie),box(.03,.03,.02,o.tie,0,1.385,.105));
+  if(o.blt)b.push(ring(.2,.016,1.04,o.blt,.7),ring(.1,.012,1.4,o.blt,.8));
+  if(o.ep)for(const q of[-1,1])b.push(box(.09,.014,.07,0x1b2438,q*.165,1.39,0),box(.012,.017,.072,0xd9a93a,q*.15,1.391,0),box(.012,.017,.072,0xd9a93a,q*.178,1.391,0));if(o.ep)b.push(box(.07,.02,.008,0xd9a93a,.085,1.29,.14));
+  if(o.pc&&!o.hij)b.push(tint(new T.CylinderGeometry(.15,.122,.06,18).translate(0,1.745,-.005),0x1b2438),tint(new T.CylinderGeometry(.124,.124,.03,18).translate(0,1.705,-.005),0xd9a93a),box(.17,.012,.1,0x101216,0,1.7,.13));
+  if(o.bs)b.push(shell([[.1,1.42],[.21,1.378],[.245,1.25],[.245,1.0],[.26,.6],[.285,.2],[.29,.13]],o.bs,.3,.76),...[-1,1].map(q=>tint(new T.BoxGeometry(.022,1.2,.012).rotateZ(q*.022).translate(q*.078,.79,.197),0xd9a93a)),ring(.104,.012,1.415,0xd9a93a,.85));
+  if(o.sp)b.push(ring(.115,.03,1.425,0xb9bec6,.95),box(.3,.42,.13,0xdedbd2,0,1.2,-.2),box(.16,.12,.05,0x9aa2ac,0,1.2,.15),box(.03,.03,.02,0xd23b2e,-.04,1.22,.18),box(.03,.03,.02,0x2f8a4a,.03,1.22,.18),ring(.2,.018,.93,0xe8632c,.7),box(.07,.045,.006,0x1f6f4a,.11,1.32,.143));
+  const arm=[limb(o.sp?.066:.052,o.sp?.06:.045,.56,o.ct||o.jk||o.bs||(long||o.suit?robe:o.c1)),...(o.sp?[ring(.064,.012,-.3,0xe8632c,1)]:o.st&&o.tr?[box(.012,.5,.012,o.st,0,-.28,.045)]:o.bs?[ring(.052,.01,-.55,0xd9a93a,1)]:[]),sph(.043,o.sp?0xb9bec6:sk,0,-.6,.005,.8,1.25,1.1,8,6)];
+  const leg=long?[limb(.05,.045,.62,o.dress==='thobe'?th:0x222226,-.18),sph(.06,o.dress==='thobe'?0x6b4a2f:0x191919,0,-.83,.05,.75,.55,1.7,8,6)]:[...(o.sh?[limb(.086,.084,.32,o.c2),limb(.06,.05,.78,sk),limb(.055,.054,.2,o.st,-.58)]:[limb(o.sp?.092:.078,o.sp?.078:.06,.8,o.c2),...(o.tr?[box(.012,.68,.02,o.tr,.07,-.38,0),box(.012,.68,.02,o.tr,-.07,-.38,0)]:o.sp?[ring(.09,.012,-.42,0xe8632c,1)]:[])]),sph(.062,o.shoe||0x1f1b19,0,-.83,.045,.78,.62,1.75,8,6)];
   const r={b:merge(b),a:merge(arm),l:merge(leg),long};cache.set(key,r);return r}
 export class Human{
   constructor(o){this.o=o;this.g=new T.Group();this.in=new T.Group();this.g.add(this.in);this.ph=Math.random()*9;this.set(o)}

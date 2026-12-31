@@ -1,11 +1,11 @@
 // قوانين الحياة: الوقت، الفلوس، البيوت، النزلاء، الوظايف. ما فيها رسم
 import{HT,BUY,OUT,AMEN,DECOR,JOBS,CERT,CV,RANK,TUBE,PLAQ,PLACES,VID,COM,VEH,DAYS,SK}from'./data.js';
-import{rng,addr}from'./city.js';import{person}from'./people.js';import{newCo,coNight,coAnswer,coPrice}from'./co.js';
+import{rng,addr}from'./city.js';import{WEAR}from'./chars.js';import{person}from'./people.js';import{newCo,coNight,coAnswer,coPrice}from'./co.js';
 export const cl=(v,a=0,b=100)=>Math.max(a,Math.min(b,v)),D=1440;
-export const fresh=(name,look)=>({v:1,id:Math.random().toString(36).slice(2,10),name,look,t:8*60,money:1,fit:0,rep:20,sk:{hand:0,math:0,mem:0,quick:0,talk:0},cert:{},study:null,jobs:[],cool:{},pend:[],homes:{},main:null,beds:0,chats:{},vids:[],subs:0,lk:0,plq:0,buzz:{},tx:[],veh:'bike',les:0,mkt:1,off:{},pos:null,st:{guests:0,earned:0,shifts:0},goal:0,cos:{},gar:['bike'],esc:[],codes:{}});
+export const fresh=(name,look)=>({v:1,id:Math.random().toString(36).slice(2,10),name,look,t:8*60,money:1,fit:0,ward:0,wear:0,rep:20,sk:{hand:0,math:0,mem:0,quick:0,talk:0},cert:{},study:null,jobs:[],cool:{},pend:[],homes:{},main:null,beds:0,chats:{},vids:[],subs:0,lk:0,plq:0,buzz:{},tx:[],veh:'bike',les:0,mkt:1,off:{},pos:null,st:{guests:0,earned:0,shifts:0},goal:0,cos:{},gar:['bike'],esc:[],codes:{}});
 // حفظ قديم؟ نكمّل الناقص
 export const MAXJ=3;
-export const fix=S=>{if(!Array.isArray(S.jobs))S.jobs=S.job?[S.job]:[];delete S.job;if(S.lk===undefined)S.lk=(S.vids||[]).reduce((a,v)=>a+(v.l||0),0);for(const v of S.vids||[])v.t??=(v.d-1)*1440;const f=fresh(S.name,S.look);for(const k in f)if(S[k]===undefined)S[k]=f[k];if(S.veh&&!S.gar.includes(S.veh))S.gar.push(S.veh);if(!S.gar.includes('bike'))S.gar.push('bike');if(!S.veh)S.veh='bike';S.look=S.look&&Number.isInteger(S.look.ch)?S.look:{ch:0,f:0};for(const k of['hunger','energy','clean'])delete S[k];return S};
+export const fix=S=>{if(!Array.isArray(S.jobs))S.jobs=S.job?[S.job]:[];delete S.job;if(!Array.isArray(S.ward)){S.ward=[0,1,2,3].slice(0,(S.fit|0)+1);S.wear=S.fit|0}S.ward=S.ward.filter(i=>WEAR[i]);if(!S.ward.includes(S.wear))S.wear=S.ward[S.ward.length-1]||0;if(S.lk===undefined)S.lk=(S.vids||[]).reduce((a,v)=>a+(v.l||0),0);for(const v of S.vids||[])v.t??=(v.d-1)*1440;const f=fresh(S.name,S.look);for(const k in f)if(S[k]===undefined)S[k]=f[k];if(S.veh&&!S.gar.includes(S.veh))S.gar.push(S.veh);if(!S.gar.includes('bike'))S.gar.push('bike');if(!S.veh)S.veh='bike';S.look=S.look&&Number.isInteger(S.look.ch)?S.look:{ch:0,f:0};for(const k of['hunger','energy','clean'])delete S[k];return S};
 export class Life{
   constructor(S,city){this.S=S;this.c=city;this.ev=[];this.rand=Math.random}
   get day(){return Math.floor(this.S.t/D)+1}get min(){return this.S.t%D}get hr(){return this.min/60}get wd(){return(this.day-1)%7}
@@ -70,6 +70,8 @@ export class Life{
   social(h){const S=this.S,fr=Object.keys(S.chats).filter(i=>i[0]==='p'&&S.chats[i].rel>=28&&!S.chats[i].un);if(!fr.length||this.rand()>.3)return;const id=this.pick(fr),p=person(id),c=S.chats[id],F=(m,f)=>p.f?f:m;const T=[['وينك؟ ما سمعنا صوتك اليوم'],['وش علومك مع الشغل؟'],[`اليوم رحت ${this.pick(['البحر','السوق','المول','الحديقة'])}، الجو كان خيال`],[F('متفرّغ','متفرّغة')+' الليلة. تجي نتقهوى؟'],['شفت قناتك في تيوب؟ كمّل، شغلك حلو'],['سمعت إن الإيجارات تغيّرت. انتبه وأنت تدور بيت']];const m=T[this.rand()*(S.vids.length?6:4)|0];
     if(c.rel>50&&this.rand()<.3){const k=this.pick(Object.keys(JOBS).filter(k=>!JOBS[k].cert&&!S.jobs.some(j=>j.k===k)));S.ref={j:k,d:this.day+6};this.get(id,`سمعت إنهم يبون ${JOBS[k].n}، وأعرف المسؤول وكلمته عنك. مرّهم خلال هالأسبوع.`)}else this.get(id,m[0])}
   // ───── الوظايف
+  // قطعة جديدة: تنضاف للخزانة ويلبسها. المقابلات تحسب أحسن مستوى عندك
+  addWear(i){const S=this.S;if(!S.ward.includes(i))S.ward.push(i);S.wear=i;S.fit=Math.max(S.fit,WEAR[i].l)}
   look(j){const S=this.S,f=JOBS[j].fit;return cl(.62+(S.fit>f?.3:S.fit===f?.24:S.fit===f-1?-.12:-.36)+(S.hair>=this.day?.14:0),0,1)}
   lookSay(j){const S=this.S,f=JOBS[j].fit;return(S.fit<f?`لبسك ما يناسب الوظيفة، يبي لها «${OUT[f].n}»`:S.fit>f?'مظهرك ممتاز، واضح إنك مهتم':'مظهرك مناسب')+(S.hair>=this.day?'، وحلاقتك مرتبة.':'.')}
   can(j,p){const S=this.S,J=JOBS[j];if(S.jobs.some(q=>q.k===j))return'أنت تشتغل هنا';if(S.jobs.length>=MAXJ)return`عندك ${MAXJ} وظايف. اترك وحدة أول`;if(p&&S.cos[p])return'أنت صاحب الشركة';if(S.pend.some(p=>p.j===j))return'قابلتهم، وتنتظر الرد';if(S.cool[j]>this.day)return`رفضوك قبل. جرّب بعد ${S.cool[j]-this.day} يوم`;if(J.cert&&!S.cert[J.cert])return'لازم '+CERT[J.cert].n;if(this.hr<6||this.hr>=23.5)return'المقابلات من 6 الصبح إلى 11:30 الليل';return''}

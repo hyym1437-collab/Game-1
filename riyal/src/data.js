@@ -7,7 +7,8 @@ export const HT={
   villa:{n:'فيلا',rooms:6,rent:6800,fair:205},
   palace:{n:'قصر على البحر',rooms:10,rent:19000,fair:470}};
 export const BUY=75;
-export const OUT=[{n:'ملابس قديمة',p:0},{n:'ملابس نظيفة',p:120},{n:'ثوب رسمي',p:380},{n:'بدلة فاخرة',p:1600}];
+// مستويات اللبس. القطع نفسها في chars.js (WEAR)
+export const OUT=[{n:'لبس قديم'},{n:'لبس نظيف'},{n:'لبس رسمي'},{n:'لبس فاخر'}];
 export const AMEN={wifi:{n:'واي فاي',p:200},ac:{n:'مكيف جديد',p:600},tv:{n:'شاشة',p:450},kit:{n:'ركن قهوة وشاي',p:250}};
 export const DECOR=[{n:'مثل ما هو',p:0},{n:'دهان ونظافة',p:450},{n:'أثاث مرتب',p:1300},{n:'مستوى فندق',p:3800}];
 export const SK={hand:'إتقان',math:'حساب',mem:'ذاكرة',quick:'سرعة',talk:'أسلوب'};
