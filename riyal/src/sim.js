@@ -46,14 +46,15 @@ export class Life{
   // ───── نص الليل
   // الغياب: وظايف النهار تنحسب نص الليل، والليلية الساعة 5 الفجر لأن دوامها يمتد بعد 12
   absent(nt){const yd=this.day-1;if((yd-1)%7===5)return;for(const j of[...this.S.jobs]){if(!!JOBS[j.k].nt!==!!nt||j.last===yd||j.from>yd)continue;j.miss++;const m='m:'+j.place;if(j.miss>=4){this.get(m,'غبت أربع مرات. انتهى شغلك عندنا، بالتوفيق.');this.fire(j)}else if(j.miss>=2)this.get(m,'غيابك كثر. لو تكرر بنستغني عنك. وينك؟')}}
-  midnight(){const S=this.S,d=this.day;this.absent(0);
+  midnight(){const S=this.S,d=this.day;this.absent(0);let el=0;
     for(const[id,H]of Object.entries(S.homes)){const h=this.c.home[id];H.elec+=1.2+HT[h.t].rooms*.6+H.g.length*2.4;
       if(H.cleaner){if(this.pay(20+HT[h.t].rooms*8,'عاملة نظافة'))H.clean=cl(H.clean+34);else{H.cleaner=0;this.note('ما كفت الفلوس لعاملة النظافة، فوقفت')}}
-      if((d-H.since)%30===0&&H.elec>1){const e=Math.round(H.elec);if(this.pay(e,'فاتورة كهرباء وموية')){this.note(`انخصمت فاتورة الكهرباء والموية: ${e} ريال`);H.elec=0}else this.note(`عليك فاتورة كهرباء ${e} ريال`,'b')}
+      if((d-H.since)%30===0&&H.elec>1){const e=Math.round(H.elec);if(this.pay(e,'فاتورة كهرباء وموية')){el+=e;H.elec=0}else this.note(`عليك فاتورة كهرباء ${e} ريال`,'b')}
       if(H.k==='rent'){const l=H.due-d,p=person(H.ll);if(l===5||l===1)this.get(H.ll,(p.tr==='طيب'?'يا ولدي أذكّرك، ':'تذكير: ')+`الإيجار ${H.rent} ريال بعد ${l===1?'يوم واحد':'5 أيام'}.`,l===5?{k:'rent',h:id,o:['أبشر، بدفع في الموعد','ممكن تمهلني كم يوم؟']}:null);
         if(l===0)this.get(H.ll,`اليوم موعد الإيجار: ${H.rent} ريال. ادفعه من تطبيق البنك.`);if(l===-2)this.get(H.ll,'تأخرت يومين. وش السالفة؟',{k:'late',h:id,o:['بدفع خلال يومين، وعد','ظروفي صعبة، اصبر علي شوي']});
         if(l<0){S.rep=cl(S.rep-1.5);if(-l>4+H.late){this.get(H.ll,p.tr==='طيب'?'صبرت عليك كثير يا ولدي. لازم تطلع من البيت، سامحني.':'انتهت المهلة. أخليت البيت وغيّرت القفل.');S.rep=cl(S.rep-12);this.leave(id,1);this.say('evict',id)}}}
       else if(H.sale&&this.rand()<cl(.34*Math.pow(this.buyPrice(h)*(1+.06*H.decor)/H.sale,5),0,.8)){const b='b'+d+id,p=person(b),o=Math.round(H.sale*(.88+this.rand()*.12)/500)*500;this.get(b,`السلام عليكم، شفت ${addr(this.c,h)} في التطبيق. أشتريه بـ ${o.toLocaleString('en')} ريال، وش قلت؟`,{k:'buy',h:id,n:o,o:['موافق، مبروك عليك','ارفع السعر شوي','ما يناسبني']})}}
+    if(el)this.note(`انخصمت فواتير الكهرباء والموية: ${el.toLocaleString('en')} ريال`);
     const cn=coNight(this);if(cn.n)this.note(`${cn.n>1?'شركاتك':'شركتك'} اليوم: ${cn.sum>=0?'ربح':'خسارة'} ${Math.abs(cn.sum).toLocaleString('en')} ريال`,cn.sum>=0?'g':'b');
     for(const k in S.buzz)S.buzz[k]*=.86;
     if(S.lk>=TUBE.likes){const e=S.vids.reduce((a,v)=>a+(v.e||0),0);if(e>=1){this.earn(e,'أرباح تيوب');S.vids.forEach(v=>v.e=0);this.note(`أرباح تيوب اليوم: ${Math.round(e).toLocaleString('en')} ريال`,'g')}}
