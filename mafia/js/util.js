@@ -70,3 +70,6 @@ export class MB{constructor(){this.p=[];this.n=[];this.c=[];this.m=[];this.i=[];
       if(cap){const ax=axis==='y'?[0,1,0]:axis==='z'?[0,0,1]:[1,0,0];for(const t of[0,1]){const s=t?1:-1,n=ax.map(v=>v*s),c=axis==='y'?[x,y0+t*h,z]:axis==='z'?[x,y0,z+t*h]:[x+t*h,y0,z];const w=[this.v(...c,...n),this.v(...P(a,t),...n),this.v(...P(b,t),...n)];(axis==='z')===(t===1)?this.i.push(w[0],w[1],w[2]):this.i.push(w[0],w[2],w[1])}}}}
   geo(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));g.setAttribute('aM',new THREE.Float32BufferAttribute(this.m,4));g.setIndex(this.k>65535?new THREE.Uint32BufferAttribute(this.i,1):new THREE.Uint16BufferAttribute(this.i,1));g.computeBoundingSphere();return g}}
 export const patch=(mat,key,fn)=>{mat.onBeforeCompile=s=>{for(const k in U)s.uniforms[k]=U[k];fn(s)};mat.customProgramCacheKey=()=>key;return mat};
+
+// Entities that own a 3D view: taking one out of the list always takes its body out of the scene too
+export class Ents extends Map{delete(k){const e=this.get(k);if(e?.view){e.view.dispose();e.view=null}return super.delete(k)}clear(){for(const e of this.values())if(e.view){e.view.dispose();e.view=null}super.clear()}}

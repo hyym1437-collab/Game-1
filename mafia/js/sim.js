@@ -3,20 +3,27 @@ import {clamp,lerp,damp,dampAng,angDiff,dist2,TAU,collide,los,pick} from './util
 import {shops,loot,hideouts,parkSpots,bc,rc,NB,PITCH,LIM,groundY,shopAt,roomAt} from './city.js';
 import {TYPES,drive} from './cars.js';
 import {OUTFITS} from './chars.js';
-import {Helpers} from './crew.js';
+import {Helpers,okTeam} from './crew.js';
 const R=Math.random,N=NB; // road nodes 0..N on both axes
 export const newKnown=()=>({o:[],c:[],p:[],f:[],h:-1});
 export const newWanted=()=>({s:0,heat:0,k:newKnown(),x:0,z:0,sx:0,sz:0,t:0,lost:0,addr:0,seen:0,q:0});
 export const carSig=c=>c.type+'_'+c.color;
 export class Sim{constructor(G){this.G=G;this.nid=100;this.t=0;this.acc=0;this.spawnT=0;this.polT=0;this.rob={};this.drill=null;this.parked=false;this.tips=[];this.tipT=0;this.off={};this.jam=0;this.stall=0;this.help=null}
- helpers(on){if(on&&!this.help)this.help=new Helpers(this);else if(!on&&this.help){this.help.remove();this.help=null}}
+ helpers(roles,from){roles=okTeam(roles);if(this.help&&!roles){this.help.remove();this.help=null}else if(this.help)this.help.set(roles);else if(roles||from)this.help=new Helpers(this,roles,from)}
+ // the streets go back to normal: no officers and no patrols until somebody commits a new crime
+ calmStreets(){const G=this.G;for(const p of[...G.peds.values()])if(p.kind==='p')G.peds.delete(p.id);for(const c of[...G.cars.values()])if(c.type===4&&!c.own&&!G.players.has(c.drv))G.cars.delete(c.id);this.free=true;this.rob={};this.polT=4}
+ // orders shouted at the people in a shop
+ shout(pl,k){const s=shopAt(pl.x,pl.z);if(!s||!(pl.w>0||pl.m)||pl.hp<=0)return;const r=this.rob[s.id];let n=0;const far=[...(s.spots||[])].sort((a,b)=>dist2(b[0],b[1],s.door.x,s.door.z)-dist2(a[0],a[1],s.door.x,s.door.z))[0];
+  for(const p of this.G.peds.values()){if(p.shop!==s.id+1||p.st===4||p.kind==='p'||p.ai.m==='fight'||!shopAt(p.x,p.z))continue;const a=p.ai;if(k==='quiet'){if(a.m!=='call')continue;a.m='hands';a.t=6;continue}a.m='hands';a.sub=1;a.t=Math.max(a.t||0,9);p.w=p.aim=0;a.pos=k;a.ct=0;if(k==='corner'&&far){const g=n*2.4,q=.5+n*.22;a.cp=[far[0]+Math.cos(g)*q,far[1]+Math.sin(g)*q]}n++}
+  if(r){r.hush=this.t+(k==='quiet'?30:20);if(k==='quiet')r.p=Math.max(0,(r.p||0)-.4)}}
  // what the crew's hacker can do
  hack(k,a){const G=this.G,W=G.wanted;if(k==='alarm')this.off[a]=this.t+150;else if(k==='jam')this.jam=this.t+40;else if(k==='stall')this.stall=this.t+13;else if(k==='vault'){if(this.drill)this.drill.p+=.35}
   else if(k==='decoy'){if(W.s>=2){let b=null,bd=-1;for(let i=0;i<5;i++){const x=rc(Math.floor(R()*(N+1))),z=rc(Math.floor(R()*(N+1))),[d]=this.near(x,z);if(d>bd){bd=d;b=[x,z]}}W.x=W.sx=b[0];W.z=W.sz=b[1];W.seen=Math.min(W.seen||0,this.t-6);for(const p of G.players.values())p.sus=0;for(const c of G.cars.values())if(c.drv==='p')c.nav=0}}
   else if(k==='wipe'){W.k.p=[];W.k.f=[];W.addr=0;if(W.s===4){W.s=3;W.t=0}}}
  id(){return this.nid++}
  // take over from a previous host: give every entity a fresh brain
- adopt(){let m=100;for(const p of this.G.peds.values()){m=Math.max(m,p.id);p.ai={}}for(const c of this.G.cars.values()){m=Math.max(m,c.id);c.ai=null}this.nid=m+1;this.parked=this.G.cars.size>8}
+ adopt(){const bots=this.G.botView;this.help=null;let m=100;for(const p of this.G.peds.values()){m=Math.max(m,p.id);p.ai={}}for(const c of this.G.cars.values()){m=Math.max(m,c.id);c.ai=null}this.nid=m+1;this.parked=this.G.cars.size>8;for(const c of this.G.cars.values())if(c.type===4&&!c.drv){c.keep=1;for(const p of this.G.peds.values())if(p.kind==='p'&&!p.ai.car&&dist2(p.x,p.z,c.x,c.z)<60)p.ai.car=c.id}
+  if(bots?.t?.length){const f={...bots,t:this.G.bots(1)};for(const p of[...this.G.peds.values()])if(p.kind==='b')this.G.peds.delete(p.id);this.help=new Helpers(this,'',f)}}
  near(x,z){let d=1e9,b=null;for(const p of this.G.players.values()){const q=dist2(p.x,p.z,x,z);if(q<d){d=q;b=p}}return[d,b]}
  addPed(kind,x,z,seed,extra={}){const p={id:this.id(),kind,seed:seed??Math.floor(R()*99999),x,z,y:groundY(x,z),yaw:R()*TAU,v:0,st:0,w:0,aim:0,pitch:0,hp:kind==='p'?130:kind==='g'?90:70,ai:{},...extra};this.G.peds.set(p.id,p);return p}
  addCar(type,color,plate,x,z,yaw,extra={}){const c={id:this.id(),type,color,plate,x,z,y:groundY(x,z),yaw,v:0,steer:0,lat:0,hp:100,drv:'',on:0,brake:0,siren:0,...extra};this.G.cars.set(c.id,c);return c}
@@ -24,13 +31,13 @@ export class Sim{constructor(G){this.G=G;this.nid=100;this.t=0;this.acc=0;this.s
 
  // ---------- crime and witnesses ----------
  desc(pl){const G=this.G,car=pl.car?G.cars.get(pl.car):null;return{o:pl.o,peer:pl.id,m:pl.m,c:car?carSig(car):null,p:car?car.plate:null}}
- crime(pl,sev,x=pl.x,z=pl.z,loud=0){const W=this.G.wanted;W.lastC=this.t;for(const p of this.G.peds.values()){if(p.kind==='p'||p.kind==='b'||p.st===4)continue;const d=dist2(p.x,p.z,x,z);if(d<30&&los(p.x,p.y+1.6,p.z,pl.x,pl.y+1.3,pl.z)){this.witness(p,pl,sev,d)}else if(loud&&d<loud)this.scare(p,x,z,null)}
+ crime(pl,sev,x=pl.x,z=pl.z,loud=0){this.free=false;const W=this.G.wanted;W.lastC=this.t;for(const p of this.G.peds.values()){if(p.kind==='p'||p.kind==='b'||p.st===4)continue;const d=dist2(p.x,p.z,x,z);if(d<30&&los(p.x,p.y+1.6,p.z,pl.x,pl.y+1.3,pl.z)){this.witness(p,pl,sev,d)}else if(loud&&d<loud)this.scare(p,x,z,null)}
   for(const c of this.G.cars.values())if(c.drv==='n'&&loud&&dist2(c.x,c.z,x,z)<45)c.panic=6}
  witness(p,pl,sev,d=5){const W=this.G.wanted;const q=this.desc(pl);if(d>20)q.p=null;if(p.ai.mem&&p.ai.mem.o===q.o&&!q.c){}else p.ai.mem={...(p.ai.mem||{}),...q,c:q.c||p.ai.mem?.c||null,p:q.p||p.ai.mem?.p||null};p.ai.sev=Math.max(p.ai.sev||0,sev);if(W.s===0){W.s=1;W.t=0;this.G.note('w1')}else if(W.s===1)W.t=0;W.heat=Math.max(W.heat,Math.min(sev,W.s<2?2:5));if(p.ai.m!=='hands'&&p.ai.m!=='call'&&p.ai.m!=='flee')this.scare(p,pl.x,pl.z,pl)}
  // an armed or masked robber is in the room this person is in
  held(p){if(!p.shop||p.ai.m==='flee'&&!shopAt(p.x,p.z))return null;const s=shops[p.shop-1];for(const q of this.G.players.values())if(q.hp>0&&!q.car&&(q.w>0||q.m)&&shopAt(q.x,q.z)===s)return q;return null}
  scare(p,x,z){if(p.kind==='p'||p.kind==='g'||p.kind==='b'||p.st===4)return;if(p.shop&&(p.ai.m==='hands'||this.held(p))){p.ai.m='hands';p.ai.t=Math.max(p.ai.t||0,4);return}if(p.ai.m==='flee'){p.ai.fx=x;p.ai.fz=z;return}p.ai.m=R()<.16?'cower':'flee';p.ai.fx=x;p.ai.fz=z;p.ai.t=p.ai.m==='cower'?5+R()*5:3.5+R()*4;p.ai.wp=null}
- report(x,z,sev){const W=this.G.wanted;W.heat=clamp(Math.max(W.heat,sev),1,5);if(W.s<2){W.s=2;W.t=0;W.k=W.k||newKnown();this.G.note('w2')}W.t=0;W.x=W.sx=x;W.z=W.sz=z;W.q=0}
+ report(x,z,sev){this.free=false;const W=this.G.wanted;W.heat=clamp(Math.max(W.heat,sev),1,5);if(W.s<2){W.s=2;W.t=0;W.k=W.k||newKnown();this.G.note('w2')}W.t=0;W.x=W.sx=x;W.z=W.sz=z;W.q=0}
  learn(m,face=true){const k=this.G.wanted.k;let n=0;const add=(l,v)=>{if(v!=null&&!l.includes(v)){l.push(v);if(l.length>6)l.shift();n++}};add(k.o,m.o);add(k.c,m.c);add(k.p,m.p);if(face&&!m.m)add(k.f,m.peer);if(n)this.G.note('know');return n}
  // does this player still fit what the police know?
  match(pl,d,W=this.G.wanted){const k=W.k,car=pl.car?this.G.cars.get(pl.car):null;if(car){if(k.p.includes(car.plate)&&d<26)return 1;if(k.c.includes(carSig(car))&&d<48)return 1;return d<9&&(k.o.includes(pl.o)||(!pl.m&&k.f.includes(pl.id)))}
@@ -53,13 +60,17 @@ export class Sim{constructor(G){this.G=G;this.nid=100;this.t=0;this.acc=0;this.s
   else if(t==='crime'){this.crime(pl,a)}
   else if(t==='ran'){const p=G.peds.get(a);if(p&&p.kind!=='b'&&p.st!==4){p.hp-=b;if(p.hp<=0){p.st=4;p.ai.dt=this.t;this.crime(pl,3,p.x,p.z,25)}else this.witness(p,pl,2)}}
   else if(t==='loot'){const l=loot[a];if(l&&!(G.looted[a]>G.now())){G.looted[a]=G.now()+(l.kind==='cash'?720:480);const s=shops[l.shop];const sev=s.type==='bank'?(l.kind==='cash'?4:3):s.type==='jewel'?3:2;this.robbing(s,pl,sev);this.crime(pl,sev)}}
-  else if(t==='enter'){const q=G.cars.get(a);if(q){if(b===0){if(q.drv==='n'||q.drv==='p')this.bail(q,q.drv==='p');q.drv=pl.id;q.ai=null;q.siren=0;if(!q.own)this.crime(pl,1);q.on=1}}}
+  else if(t==='enter'){const q=G.cars.get(a);if(q){if(b===0){if(q.drv==='n'||q.drv==='p')this.bail(q,q.drv==='p');q.drv=pl.id;q.ai=null;q.siren=0;q.keep=0;if(!q.own)this.crime(pl,1);q.on=1}}}
   else if(t==='exit'){const q=G.cars.get(a);if(q&&q.drv===pl.id){q.drv='';q.v*=.4;q.on=0;q.ai=null}}
   else if(t==='mycar'){for(const q of G.cars.values())if(q.own===pl.id)G.cars.delete(q.id);this.addCar(a,b,c,d,f,e[7],{own:pl.id,hp:e[8]??100})}
   else if(t==='paint'){const q=G.cars.get(a);if(q){q.color=b;q.plate=c;q.hp=100}}
   else if(t==='own'){const q=G.cars.get(a);if(q){for(const z of G.cars.values())if(z.own===pl.id&&z!==q)z.own='';q.own=pl.id}}
   else if(t==='drill'){const s=shops[a];if(s&&s.vault&&!(G.vaults[a]>G.now())&&!this.drill){this.drill={s,p:0};this.robbing(s,pl,4);this.crime(pl,4)}}
-  else if(t==='bust'||t==='dead'){pl.sus=0;if(![...G.players.values()].some(p=>p.id!==pl.id&&p.hp>0)||t==='bust')this.arrested()}
+  else if(t==='bust'||t==='dead'){pl.sus=0;if(![...G.players.values()].some(p=>p.id!==pl.id&&p.hp>0)||t==='bust'){this.arrested();this.calmStreets();if(this.help&&![...G.players.values()].some(p=>p.id!==pl.id&&p.hp>0))this.help.home()}}
+  else if(t==='bot'){if(a==='team'){const r=okTeam(b);if(!this.help){this.helpers(r);if(this.help)this.help.boss=pl.id}else if(!r)this.helpers('');else this.help.order('team',r,pl)}else this.help?.order(a,b,pl)}
+  else if(t==='btalk'){if(typeof a==='string')this.help?.hear(pl,a.slice(0,100))}
+  else if(t==='brev'){const p=G.peds.get(a);if(p?.kind==='b'&&p.st===4&&dist2(p.x,p.z,pl.x,pl.z)<5){p.hp=100;p.st=0}}
+  else if(t==='shout'){if(['lie','corner','hands','quiet'].includes(a))this.shout(pl,a)}
   else if(t==='face'){const k=G.wanted.k;k.f=k.f.filter(x=>x!==pl.id)}
   else if(t==='moved'){G.hide=a;G.wanted.newHome=1}
   else if(t==='hack')this.hack(a,b);
@@ -67,7 +78,7 @@ export class Sim{constructor(G){this.G=G;this.nid=100;this.t=0;this.acc=0;this.s
  // rockets only hurt vehicles; crew cars are safe from friendly fire
  blast(pl,x,z){const G=this.G,W=G.wanted;let n=0;for(const c of G.cars.values()){if(dist2(c.x,c.z,x,z)>5.2||c.own||G.players.has(c.drv)||c.hp<=0)continue;n++;if(c.drv==='p'||c.type===4)W.heat=clamp(Math.max(W.heat,4),0,5);else if(c.drv==='n')W.heat=clamp(Math.max(W.heat,3),0,5);c.hp=0;c.drv='';c.crew=0;c.keep=0;c.siren=0;c.on=0;c.ai=null;c.v=0;c.pk=0;c.boom=this.t;const a=Math.atan2(c.x-x,c.z-z);c.kx=Math.sin(a)*5;c.kz=Math.cos(a)*5}
   for(const p of G.peds.values())if(p.kind!=='p'&&p.kind!=='b'&&!p.shop&&p.st!==4&&dist2(p.x,p.z,x,z)<60)this.scare(p,x,z);this.crime(pl,n?4:2,x,z,80);if(n){this.polT=Math.max(this.polT,11);if(W.s<2&&W.s>0)W.t=0}return n}
- bail(q,cop){const s=Math.sin(q.yaw),k=Math.cos(q.yaw);const p=this.addPed(cop?'p':'c',q.x+k*1.6,q.z-s*1.6);p.yaw=q.yaw;if(cop){p.w=1;p.ai={m:'seek'}}else{p.ai={m:'flee',fx:q.x,fz:q.z,t:5};}q.drv='';q.ai=null}
+ bail(q,cop){const s=Math.sin(q.yaw),k=Math.cos(q.yaw);const p=this.addPed(cop?'p':'c',q.x+k*1.6,q.z-s*1.6);p.yaw=q.yaw;if(cop){p.w=1;p.ai={m:'seek',car:q.id}}else{p.ai={m:'flee',fx:q.x,fz:q.z,t:5};}q.drv='';q.ai=null}
  robbing(s,pl,sev){const r=this.rob[s.id]=this.rob[s.id]||{t:0,sev:0,al:0};r.t=this.t;r.sev=Math.max(r.sev,sev);r.o=this.desc(pl);if(!r.start)r.start=this.t}
 
  // ---------- main step ----------
@@ -84,10 +95,13 @@ export class Sim{constructor(G){this.G=G;this.nid=100;this.t=0;this.acc=0;this.s
   if(this.help)this.help.step(dt,cars);for(const p of[...G.peds.values()])if(p.kind==='p')this.cop(p,dt);else if(p.kind!=='b')this.walker(p,dt)}
 
  population(){const G=this.G,ps=[...G.players.values()];if(!ps.length)return;let civ=0,tr=0;const want=G.quality===0?16:26;
-  for(const p of G.peds.values()){if(p.kind==='b')continue;const[d]=this.near(p.x,p.z);if(p.kind==='c'){if(!p.shop)civ++;if(d>(p.ai.mem?170:115)){if(p.ai.mem){if(p.st!==4)this.tips.push(p.ai.mem);if(p.st!==4&&G.wanted.s===1&&p.ai.m!=='wait')this.report(p.ai.fx??p.x,p.ai.fz??p.z,p.ai.sev||1)}G.peds.delete(p.id)}}else if(p.kind==='p'){if(d>(G.wanted.s>1?190:100))G.peds.delete(p.id)}else if(d>95){if(p.ai.mem&&p.st!==4)this.tips.push(p.ai.mem);G.peds.delete(p.id)}if(p.st===4&&this.t-p.ai.dt>45&&d>18)G.peds.delete(p.id)}
+  for(const p of G.peds.values()){if(p.kind==='b')continue;const[d]=this.near(p.x,p.z);if(p.kind==='c'){if(!p.shop)civ++;if(d>(p.ai.mem?170:115)){if(p.ai.mem){if(p.st!==4)this.tips.push(p.ai.mem);if(p.st!==4&&G.wanted.s===1&&p.ai.m!=='wait')this.report(p.ai.fx??p.x,p.ai.fz??p.z,p.ai.sev||1)}G.peds.delete(p.id)}}else if(p.kind==='p'){if(d>(G.wanted.s>1?190:100))G.peds.delete(p.id)}else if(d>95){if(p.ai.mem&&p.st!==4)this.tips.push(p.ai.mem);G.peds.delete(p.id)}if(p.st===4&&this.t-(p.ai.dt??=this.t)>45&&d>18)G.peds.delete(p.id)}
+  // a patrol whose officers are all dead disappears, car and all
+  {const A={},D={};for(const p of G.peds.values())if(p.kind==='p'&&p.ai.car){if(p.st===4)(D[p.ai.car]=D[p.ai.car]||[]).push(p);else A[p.ai.car]=1}for(const i in D){const c=G.cars.get(+i);if(A[i]||c&&(c.crew>0&&c.drv||G.players.has(c.drv)))continue;if(D[i].every(p=>this.t-(p.ai.dt??=this.t)>3)){for(const p of D[i])G.peds.delete(p.id);if(c&&!c.drv&&!c.own)G.cars.delete(c.id)}}
+   for(const c of[...G.cars.values()])if(c.type===4&&c.keep&&!c.drv&&!c.own&&!A[c.id]&&!D[c.id]){c.al=(c.al||0)+.35;if(c.al>6)G.cars.delete(c.id)}else c.al=0}
   for(const c of G.cars.values()){if(c.drv==='n'||c.drv==='p'){const[d]=this.near(c.x,c.z);if(d>(c.drv==='p'?330:230)){G.cars.delete(c.id);continue}if(c.drv==='n')tr++}else if(c.boom&&this.t-c.boom>50){const[d]=this.near(c.x,c.z);if(d>30)G.cars.delete(c.id)}else if(!c.pk&&!c.own&&!c.drv){const[d]=this.near(c.x,c.z);if(d>150)G.cars.delete(c.id)}}
   for(let i=0;i<4&&civ<want;i++){const p=pick(ps),n=[Math.floor(clamp((p.x+LIM)/PITCH+(R()-.5)*2.2,0,N-.01)),Math.floor(clamp((p.z+LIM)/PITCH+(R()-.5)*2.2,0,N-.01))];const s=(R()*4)|0,o=(R()-.5)*74,e=37,x=bc(n[0])+(s===0?e:s===1?-e:o),z=bc(n[1])+(s===2?e:s===3?-e:o);const[d]=this.near(x,z);if(d<(this.t<2?6:38)||d>95)continue;const q=this.addPed('c',x,z);q.ai={m:'walk',b:n,s};civ++}
-  if(tr<(G.quality===0?9:15)){for(let i=0;i<3;i++){const p=pick(ps),a=[Math.round(clamp((p.x+LIM)/PITCH+(R()-.5)*3.4,0,N)),Math.round(clamp((p.z+LIM)/PITCH+(R()-.5)*3.4,0,N))],b=pick(this.adj(a));const x=lerp(rc(a[0]),rc(b[0]),.4),z=lerp(rc(a[1]),rc(b[1]),.4);const[d]=this.near(x,z);if(d<(this.t<2?20:75)||d>200)continue;let free=true;for(const c of G.cars.values())if(dist2(c.x,c.z,x,z)<12&&c.drv)free=false;if(!free)continue;const pol=G.wanted.s===0&&R()<.07&&![...G.cars.values()].some(c=>c.type===4&&c.drv);const[t,col,pl]=this.randCar();const c=this.addCar(pol?4:t,pol?0:col,pl,x,z,0,{drv:pol?'p':'n',on:1});if(pol)c.patrol=1;c.ai=this.route(a,b,.4);const q=c.ai.pts[0];c.x=q[0];c.z=q[1];c.yaw=Math.atan2(rc(b[0])-rc(a[0]),rc(b[1])-rc(a[1]));c.v=8;break}}
+  if(tr<(G.quality===0?9:15)){for(let i=0;i<3;i++){const p=pick(ps),a=[Math.round(clamp((p.x+LIM)/PITCH+(R()-.5)*3.4,0,N)),Math.round(clamp((p.z+LIM)/PITCH+(R()-.5)*3.4,0,N))],b=pick(this.adj(a));const x=lerp(rc(a[0]),rc(b[0]),.4),z=lerp(rc(a[1]),rc(b[1]),.4);const[d]=this.near(x,z);if(d<(this.t<2?20:75)||d>200)continue;let free=true;for(const c of G.cars.values())if(dist2(c.x,c.z,x,z)<12&&c.drv)free=false;if(!free)continue;const pol=!this.free&&G.wanted.s===0&&R()<.07&&![...G.cars.values()].some(c=>c.type===4&&c.drv);const[t,col,pl]=this.randCar();const c=this.addCar(pol?4:t,pol?0:col,pl,x,z,0,{drv:pol?'p':'n',on:1});if(pol)c.patrol=1;c.ai=this.route(a,b,.4);const q=c.ai.pts[0];c.x=q[0];c.z=q[1];c.yaw=Math.atan2(rc(b[0])-rc(a[0]),rc(b[1])-rc(a[1]));c.v=8;break}}
   // people inside shops
   for(const s of shops){let d=1e9;for(const p of ps)d=Math.min(d,dist2(p.x,p.z,s.x,s.z));if(d<(s.type==='bank'?62:40)&&!s.live&&!(s.shut>this.t)){s.live=true;const mk=(k,p,yaw,ex)=>{const q=this.addPed(k,p[0],p[1],s.id*31+Math.floor(R()*5000));q.yaw=yaw;q.shop=s.id+1;q.ai={m:'idle',hx:p[0],hz:p[1],hy:yaw};Object.assign(q,ex)};
      if(s.tellers)for(const t of s.tellers)mk('k',t.p,t.yaw);else mk('k',s.clerk.p,s.clerk.yaw);if(s.guard)mk('g',s.guard.p,s.guard.yaw,{w:0});for(const q of s.spots)if(R()<(s.type==='bank'?.8:G.quality?.42:.25))mk('c',q,R()*TAU)}
@@ -104,7 +118,7 @@ export class Sim{constructor(G){this.G=G;this.nid=100;this.t=0;this.acc=0;this.s
      else if(p.kind==='g'){if(p.ai.m==='idle'){p.ai.m='fight';this.witness(p,pl,2,d)}}else if(p.ai.m==='walk'||p.ai.m==='idle'){this.witness(p,pl,1,d)}}
    const s=armed?shopAt(pl.x,pl.z):null;if(s&&['garage'].indexOf(s.type)<0){this.robbing(s,pl,s.type==='bank'?3:2)}}
   // silent alarms: staff press the button when nobody is pointing a gun at them
-  for(const id in this.rob){const r=this.rob[id],s=shops[id];if(this.t-r.t>40){delete this.rob[id];continue}if(r.al||this.off[id]>this.t)continue;const st=[...G.peds.values()].filter(p=>p.shop===s.id+1&&p.kind==='k'&&p.st!==4);if(!st.length)continue;const held=st.some(p=>p.st===0);r.p=(r.p||0)+dt*(held?1/7:1/38);if(r.p>1){r.al=1;if(r.o)this.tips.push({...r.o,p:null});G.note('alarm',s.id);this.report(s.door.x,s.door.z,r.sev)}}
+  for(const id in this.rob){const r=this.rob[id],s=shops[id];if(this.t-r.t>40){delete this.rob[id];continue}if(r.al||this.off[id]>this.t)continue;const st=[...G.peds.values()].filter(p=>p.shop===s.id+1&&p.kind==='k'&&p.st!==4);if(!st.length)continue;const held=st.some(p=>p.st===0);r.p=(r.p||0)+dt*(held?1/7:1/38)*(r.hush>this.t?.35:1);if(r.p>1){r.al=1;if(r.o)this.tips.push({...r.o,p:null});G.note('alarm',s.id);this.report(s.door.x,s.door.z,r.sev)}}
   // wanted state machine
   if(W.s===1){const calling=[...G.peds.values()].some(p=>p.ai.mem&&p.st!==4&&(p.ai.m==='call'||p.ai.m==='flee'||p.ai.m==='hands'));if(!calling&&W.t>14){this.clearWanted();G.note('w0')}}
   else if(W.s>=2){
@@ -131,7 +145,7 @@ export class Sim{constructor(G){this.G=G;this.nid=100;this.t=0;this.acc=0;this.s
   else if(a.m==='flee'){p.st=0;a.t-=dt;const dx=p.x-a.fx,dz=p.z-a.fz,d=Math.hypot(dx,dz)||1;const rm=roomAt(p.x,p.z);if(rm)this.go(p,rm.door.x+dx/d,rm.door.z+dz/d,4.6,dt);else this.go(p,p.x+dx/d*9,p.z+dz/d*9,4.7,dt);if(a.t<0&&!rm){if(a.mem){a.m='call';a.t=5.5+R()*2.5;a.at=1}else{a.m='walk';a.wp=null;a.cn=null;a.b=null;if(Math.abs(p.x)>LIM-9||Math.abs(p.z)>LIM-9)G.peds.delete(p.id)}}}
   else if(a.m==='call'){p.st=2;p.v=damp(p.v,.0,6,dt);if(this.jam<this.t)a.t-=dt;if(a.t<0){this.report(a.fx??p.x,a.fz??p.z,a.sev||1);a.m='wait';a.t=60;p.st=0}}
   else if(a.m==='wait'){p.st=a.q?7:0;p.v=damp(p.v,0,6,dt);a.t-=dt;if(a.t<0||(!a.mem&&!a.q)){a.m=p.shop&&shopAt(p.x,p.z)?'idle':'walk';a.wp=null;a.cn=null;a.b=null;a.mem=null}}
-  else if(a.m==='hands'){p.st=p.shop?9:1;p.v=damp(p.v,0,9,dt);a.t-=dt;const[,b]=this.near(p.x,p.z);if(b)p.yaw=dampAng(p.yaw,Math.atan2(b.x-p.x,b.z-p.z),5,dt);if(a.t<0){p.st=0;if(p.kind==='g'){a.m='idle';a.mem=null}else if(p.kind==='k'&&a.mem){a.m='call';a.t=4+R()*3;a.fx=p.x;a.fz=p.z}else if(p.kind==='c'){a.m='flee';a.t=3;a.fx=b?.x??p.x;a.fz=b?.z??p.z}else{a.m='idle'}}}
+  else if(a.m==='hands'){a.t-=dt;if(a.pos==='corner'&&a.cp&&(a.ct=(a.ct||0)+dt)<8&&dist2(p.x,p.z,...a.cp)>.6&&a.t>0){p.st=9;this.go(p,...a.cp,2.6,dt);return}p.st=a.pos==='lie'?11:p.shop?9:1;p.v=damp(p.v,0,9,dt);if(a.t<0)a.pos=null;if(p.st===11&&a.t>0)return;const[,b]=this.near(p.x,p.z);if(b)p.yaw=dampAng(p.yaw,Math.atan2(b.x-p.x,b.z-p.z),5,dt);if(a.t<0){p.st=0;if(p.kind==='g'){a.m='idle';a.mem=null}else if(p.kind==='k'&&a.mem){a.m='call';a.t=4+R()*3;a.fx=p.x;a.fz=p.z}else if(p.kind==='c'){a.m='flee';a.t=3;a.fx=b?.x??p.x;a.fz=b?.z??p.z}else{a.m='idle'}}}
   else if(a.m==='cower'){p.st=3;p.v=damp(p.v,0,9,dt);a.t-=dt;if(a.t<0){a.m=p.shop?'idle':'flee';a.t=4;p.st=0}}
   else if(a.m==='fight'){const[d,b]=this.near(p.x,p.z);p.w=1;if(!b||d>30||b.hp<=0){a.m='idle';p.w=0;p.aim=0;return}this.shootAt(p,b,d,dt,.5)}
   else{a.m=p.shop?'idle':'walk';a.hy??=p.yaw}}
@@ -147,7 +161,7 @@ export class Sim{constructor(G){this.G=G;this.nid=100;this.t=0;this.acc=0;this.s
    if(tg.st===1||(!lethal&&!tg.car)){p.aim=d<14?1:0;if(this.go(p,tg.x,tg.z,5.4,dt)||d<1.7){}if(d<2.1&&!tg.car){a.cuff=(a.cuff||0)+dt;if(a.cuff>.7){a.cuff=0;G.emit('cuff',tg.id)}}else a.cuff=0}
    else{const ideal=tg.car?22:15;if(d>ideal){p.aim=0;this.go(p,tg.x,tg.z,5.2,dt);if(d<34&&R()<dt*1.4)a.stop=1.4}if(d<=ideal||a.stop>0){a.stop=(a.stop||0)-dt;this.shootAt(p,tg,d,dt,.32+W.heat*.055)}if(tg.hp<28&&d<2.4){G.emit('cuff',tg.id)}}
    return}
-  if(this.help&&W.s>=3){let b=null,bd=26;for(const t of this.help.team){const q=t.p;if(!q||q.gone||q.st===4||!q.w)continue;const d=dist2(q.x,q.z,p.x,p.z);if(d<bd&&los(p.x,p.y+1.6,p.z,q.x,q.y+1.3,q.z)){bd=d;b=q}}if(b){this.shootAt(p,b,bd,dt,.3);return}}
+  if(this.help&&W.s>=3){let b=null,bd=26;for(const t of this.help.team){const q=t.p;if(!q||t.in||q.st===4||!q.w)continue;const d=dist2(q.x,q.z,p.x,p.z);if(d<bd&&los(p.x,p.y+1.6,p.z,q.x,q.y+1.3,q.z)){bd=d;b=q}}if(b){this.shootAt(p,b,bd,dt,.3);return}}
   p.aim=0;p.pitch=0;
   if(W.s<2){p.st=0;if(!a.hm){const cs=[...G.cars.values()].find(c=>c.type===4&&!c.drv&&dist2(c.x,c.z,p.x,p.z)<60);a.hm=cs?cs.id:-1}const c=G.cars.get(a.hm);if(c&&!c.drv){if(this.go(p,c.x,c.z,1.7,dt)||dist2(p.x,p.z,c.x,c.z)<2.6){G.peds.delete(p.id);if(![...G.peds.values()].some(q=>q.kind==='p'&&q.ai.hm===c.id)){c.drv='p';c.patrol=1;c.on=1;c.ai=null}}}else{a.wd=(a.wd||0)-dt;if(a.wd<0||!a.g){a.wd=6;a.g=[p.x+(R()-.5)*30,p.z+(R()-.5)*30]}this.go(p,...a.g,1.5,dt)}return}
   a.hm=0;

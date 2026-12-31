@@ -76,7 +76,7 @@ const rot=(out,x,y,z)=>out.setFromEuler(eu.set(x,y,z,'YXZ'));const eu=new THREE.
 const HW=[25,20,8,-4,-11,-2,16,26],KW=[4,16,10,5,9,38,60,28],AW=[2,-5,4,9,6,-17,-3,3],HR=[36,30,12,-9,-19,-4,24,44],KR=[20,40,36,20,20,68,98,60],AR=[4,14,20,0,-24,-16,0,4];
 function cyc(T,u){u=(u-Math.floor(u))*8;const i=Math.floor(u),f=u-i,a=T[(i+7)%8],b=T[i%8],c=T[(i+1)%8],d=T[(i+2)%8];return(b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a))))*Math.PI/180}
 const BACK=new V3(0,0,-1),FWD=new V3(0,0,1);
-export class Person{constructor(scene,look){this.scene=scene;this.root=new THREE.Group;scene.add(this.root);this.s={v:0,ang:0,aim:0,crouch:0,hands:0,phone:0,cower:0,onh:0,lap:0,dead:0,air:0,talk:0,work:0,pistol:0,rifle:0,pitch:0,kick:0,busy:0};this.ph=Math.random();this.t=Math.random()*50;this.lod=-1;this.setLook(look)}
+export class Person{constructor(scene,look){this.scene=scene;this.root=new THREE.Group;scene.add(this.root);this.s={v:0,ang:0,aim:0,crouch:0,hands:0,phone:0,cower:0,onh:0,lap:0,dead:0,lie:0,air:0,talk:0,work:0,pistol:0,rifle:0,pitch:0,kick:0,busy:0};this.ph=Math.random();this.t=Math.random()*50;this.lod=-1;this.setLook(look)}
  setLook(k){const key=JSON.stringify(k);if(key===this.key)return;this.key=key;this.look=k;const D=DATA[k.sex];if(D!==this.D){this.D=D;this.mesh?.removeFromParent();const bones=D.names.map(()=>new THREE.Bone);bones.forEach((b,i)=>{b.position.copy(D.rel[i]);if(D.par[i]>=0)bones[D.par[i]].add(b)});this.bones=bones;this.skel=new THREE.Skeleton(bones,D.inv);this.mat=material(D);this.mesh=new THREE.SkinnedMesh(geoFor(D,['skin'],1),this.mat);this.mesh.castShadow=true;this.mesh.receiveShadow=true;this.mesh.add(bones[0]);this.mesh.bind(this.skel,new THREE.Matrix4);this.mesh.boundingSphere=new THREE.Sphere(new V3(0,.9,0),1.6);this.root.add(this.mesh);this.Q=bones.map(()=>new QT);this.P=bones.map(()=>new V3)}
   const p=['hands','eye','skin','shoes'];if(k.mask)p.push('mask');else if(!(k.type==='t'&&k.scf!==false)&&k.type!=='a')p.push(k.sex==='f'?'longhair':'hair');
   if(k.type==='t'||k.type==='a')p.push('robetop','robe');else p.push('shirt','pants');if(k.type==='t'&&!k.mask&&k.scf!==false)p.push('scarf');if(k.type==='a')p.push('hijab');if(k.vest)p.push('vest','belt');if(k.cap&&!(k.type==='t'))p.push('cap');if(k.bag)p.push('bag');
@@ -86,8 +86,8 @@ export class Person{constructor(scene,look){this.scene=scene;this.root=new THREE
  dispose(){this.root.removeFromParent();this.mat.dispose();this.skel.dispose()}
  // o: target state {v, ang, aim, weapon(0-2), pitch, crouch, st, air, bag}
  pose(o,dt){const s=this.s,D=this.D,X=D.ix,Q=this.Q,P=this.P,J=D.J;this.t+=dt;const k=(n,v,r=9)=>s[n]=damp(s[n],v,r,dt);
-  k('v',o.v||0,10);s.ang=dampAng(s.ang,o.ang||0,8,dt);k('aim',o.aim?1:0,13);k('crouch',o.crouch?1:0,9);k('hands',o.st===1?1:0,7);k('phone',o.st===2?1:0,6);k('cower',o.st===3?1:0,7);k('dead',o.st===4?1:0,4.5);k('talk',o.st===7?1:0,5);k('onh',o.st===9?1:0,8);k('work',o.st===8?1:0,8);k('lap',o.st===10?1:0,8);k('air',o.air?1:0,10);k('pistol',o.weapon===1?1:0,12);k('rifle',o.weapon>=2?1:0,12);s.pitch=damp(s.pitch,o.pitch||0,18,dt);s.kick=damp(s.kick,0,16,dt);
-  this.setGun(s.dead>.3||o.st===1||o.st===9?0:o.st===10?4:o.weapon||0);
+  k('v',o.v||0,10);s.ang=dampAng(s.ang,o.ang||0,8,dt);k('aim',o.aim?1:0,13);k('crouch',o.crouch?1:0,9);k('hands',o.st===1?1:0,7);k('phone',o.st===2?1:0,6);k('cower',o.st===3?1:0,7);k('dead',o.st===4?1:0,4.5);k('lie',o.st===11?1:0,4);k('talk',o.st===7?1:0,5);k('onh',o.st===9||o.st===11?1:0,8);k('work',o.st===8?1:0,8);k('lap',o.st===10?1:0,8);k('air',o.air?1:0,10);k('pistol',o.weapon===1?1:0,12);k('rifle',o.weapon>=2?1:0,12);s.pitch=damp(s.pitch,o.pitch||0,18,dt);s.kick=damp(s.kick,0,16,dt);
+  this.setGun(s.dead>.3||o.st===1||o.st===9||o.st===11?0:o.st===10?4:o.weapon||0);
   const v=s.v,run=clamp((v-1.9)/2.6,0,1),mv=clamp(v/.7,0,1);const stride=lerp(1.45,lerp(2.2,3.5,clamp((v-3)/5,0,1)),run);let ang=s.ang,dirn=1;if(Math.abs(ang)>1.9){ang=ang>0?ang-Math.PI:ang+Math.PI;dirn=-1}this.ph+=dirn*v*dt/stride;const u=this.ph,TT=this.t,br=Math.sin(TT*1.5);
   const cr=Math.max(s.crouch,s.cower*1.12),dead=s.dead,armed=Math.max(s.pistol,s.rifle)*(1-s.lap),aim=s.aim*armed;
   // torso
@@ -139,7 +139,7 @@ export class Person{constructor(scene,look){this.scene=scene;this.root=new THREE
   // write local rotations
   const B=this.bones;B[0].position.copy(P[0]);for(let i=0;i<B.length;i++){const p=D.par[i];if(p<0)B[i].quaternion.copy(Q[i]);else B[i].quaternion.copy(q1.copy(Q[p]).invert()).multiply(Q[i])}
   if(this.gm){if(this.gun===4){this.gm.position.set(0,P[X.chest].y-.17,P[X.chest].z+.36);this.gm.quaternion.identity()}else{this.gm.position.copy(G);this.gm.quaternion.copy(GQ)}}
-  const dd=s.dead;this.mesh.rotation.x=-dd*1.53;this.mesh.position.y=dd*.13;this.mesh.position.z=dd*.5;
+  const dd=s.dead;const li=s.lie*(1-dd);this.mesh.rotation.x=-dd*1.53+li*1.5;this.mesh.position.y=dd*.13+li*.14;this.mesh.position.z=dd*.5-li*.5;
   this.mat.userData.u.uIn.value=o.inside?1:0}
  muzzlePos(out){if(!this.gm)return out.copy(this.root.position).setY(this.root.position.y+1.4);this.gun===3?out.set(0,.155,.66):out.set(0,this.gun===2?.026:.012,this.gun===2?.68:.18);this.gm.updateWorldMatrix(true,false);return out.applyMatrix4(this.gm.matrixWorld)}}
 const b_T=new V3,b_P=new V3,b_F=new V3,b_M=new V3;
