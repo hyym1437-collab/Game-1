@@ -2,9 +2,10 @@
 import{HT,BUY,OUT,AMEN,DECOR,JOBS,CERT,CV,RANK,TUBE,PLAQ,PLACES,VID,COM,VEH,DAYS,SK}from'./data.js';
 import{rng,addr}from'./city.js';import{person}from'./people.js';import{newCo,coNight,coAnswer,coPrice}from'./co.js';
 export const cl=(v,a=0,b=100)=>Math.max(a,Math.min(b,v)),D=1440;
-export const fresh=(name,look)=>({v:1,id:Math.random().toString(36).slice(2,10),name,look,t:8*60,money:1,fit:0,rep:20,sk:{hand:0,math:0,mem:0,quick:0,talk:0},cert:{},study:null,job:null,cool:{},pend:[],homes:{},main:null,beds:0,chats:{},vids:[],subs:0,lk:0,plq:0,buzz:{},tx:[],veh:'bike',les:0,mkt:1,off:{},pos:null,st:{guests:0,earned:0,shifts:0},goal:0,cos:{},gar:['bike'],esc:[],codes:{}});
+export const fresh=(name,look)=>({v:1,id:Math.random().toString(36).slice(2,10),name,look,t:8*60,money:1,fit:0,rep:20,sk:{hand:0,math:0,mem:0,quick:0,talk:0},cert:{},study:null,jobs:[],cool:{},pend:[],homes:{},main:null,beds:0,chats:{},vids:[],subs:0,lk:0,plq:0,buzz:{},tx:[],veh:'bike',les:0,mkt:1,off:{},pos:null,st:{guests:0,earned:0,shifts:0},goal:0,cos:{},gar:['bike'],esc:[],codes:{}});
 // حفظ قديم؟ نكمّل الناقص
-export const fix=S=>{if(S.lk===undefined)S.lk=(S.vids||[]).reduce((a,v)=>a+(v.l||0),0);for(const v of S.vids||[])v.t??=(v.d-1)*1440;const f=fresh(S.name,S.look);for(const k in f)if(S[k]===undefined)S[k]=f[k];if(S.veh&&!S.gar.includes(S.veh))S.gar.push(S.veh);if(!S.gar.includes('bike'))S.gar.push('bike');if(!S.veh)S.veh='bike';S.look=S.look&&Number.isInteger(S.look.ch)?S.look:{ch:0,f:0};for(const k of['hunger','energy','clean'])delete S[k];return S};
+export const MAXJ=3;
+export const fix=S=>{if(!Array.isArray(S.jobs))S.jobs=S.job?[S.job]:[];delete S.job;if(S.lk===undefined)S.lk=(S.vids||[]).reduce((a,v)=>a+(v.l||0),0);for(const v of S.vids||[])v.t??=(v.d-1)*1440;const f=fresh(S.name,S.look);for(const k in f)if(S[k]===undefined)S[k]=f[k];if(S.veh&&!S.gar.includes(S.veh))S.gar.push(S.veh);if(!S.gar.includes('bike'))S.gar.push('bike');if(!S.veh)S.veh='bike';S.look=S.look&&Number.isInteger(S.look.ch)?S.look:{ch:0,f:0};for(const k of['hunger','energy','clean'])delete S[k];return S};
 export class Life{
   constructor(S,city){this.S=S;this.c=city;this.ev=[];this.rand=Math.random}
   get day(){return Math.floor(this.S.t/D)+1}get min(){return this.S.t%D}get hr(){return this.min/60}get wd(){return(this.day-1)%7}
@@ -22,7 +23,7 @@ export class Life{
   rel(id,n){const c=this.chat(id);c.rel=cl(c.rel+n)}
   // ───── الوقت
   advance(m,mode){while(m>0){const h0=Math.floor(this.S.t/60),k=Math.min(m,60-this.S.t%60);const S=this.S;S.t+=k;m-=k;      if(Math.floor(S.t/60)>h0)this.hour(Math.floor(S.t/60)%24);}}
-  hour(h){this.tube();if(h===0)this.midnight();if(h===10)this.checkout();if(h===9)this.morning();if(h>=16&&h<=22)this.bookings();if(h===12||h===18||h===20)this.social(h)}
+  hour(h){this.tube();if(h===0)this.midnight();if(h===5)this.absent(1);if(h===10)this.checkout();if(h===9)this.morning();if(h>=16&&h<=22)this.bookings();if(h===12||h===18||h===20)this.social(h)}
   // ───── البيوت
   taken(h){return!h.vac||this.S.homes[h.id]||this.claims?.[h.id]||this.S.off[h.id]>this.day}
   buyPrice(h){return Math.round(h.rent*BUY*this.S.mkt/500)*500}
@@ -43,8 +44,9 @@ export class Life{
   cleanHome(id){const H=this.S.homes[id];H.clean=100;this.advance(70)}
   pick(a){return a[this.rand()*a.length|0]}
   // ───── نص الليل
-  midnight(){const S=this.S,d=this.day,yd=d-1,ywd=(yd-1)%7;
-    const j=S.job;if(j&&ywd!==5&&j.last!==yd&&j.from<=yd){j.miss++;const m='m:'+j.place;if(j.miss>=4){this.get(m,'غبت أربع مرات. انتهى شغلك عندنا، بالتوفيق.');this.fire()}else if(j.miss>=2)this.get(m,'غيابك كثر. لو تكرر بنستغني عنك. وينك؟')}
+  // الغياب: وظايف النهار تنحسب نص الليل، والليلية الساعة 5 الفجر لأن دوامها يمتد بعد 12
+  absent(nt){const yd=this.day-1;if((yd-1)%7===5)return;for(const j of[...this.S.jobs]){if(!!JOBS[j.k].nt!==!!nt||j.last===yd||j.from>yd)continue;j.miss++;const m='m:'+j.place;if(j.miss>=4){this.get(m,'غبت أربع مرات. انتهى شغلك عندنا، بالتوفيق.');this.fire(j)}else if(j.miss>=2)this.get(m,'غيابك كثر. لو تكرر بنستغني عنك. وينك؟')}}
+  midnight(){const S=this.S,d=this.day;this.absent(0);
     for(const[id,H]of Object.entries(S.homes)){const h=this.c.home[id];H.elec+=1.2+HT[h.t].rooms*.6+H.g.length*2.4;
       if(H.cleaner){if(this.pay(20+HT[h.t].rooms*8,'عاملة نظافة'))H.clean=cl(H.clean+34);else{H.cleaner=0;this.note('ما كفت الفلوس لعاملة النظافة، فوقفت')}}
       if((d-H.since)%30===0&&H.elec>1){const e=Math.round(H.elec);if(this.pay(e,'فاتورة كهرباء وموية')){this.note(`انخصمت فاتورة الكهرباء والموية: ${e} ريال`);H.elec=0}else this.note(`عليك فاتورة كهرباء ${e} ريال`,'b')}
@@ -61,23 +63,29 @@ export class Life{
   morning(){const S=this.S;for(const p of S.pend.filter(p=>p.d<=this.day)){const j=JOBS[p.j],m='m:'+p.p;if(p.ok){this.get(m,`مبروك! قبلناك في وظيفة ${j.n}. ثلاث أيام تجربة بـ 60% من الراتب، وبعدها نثبّتك. نشوفك؟`,{k:'job',j:p.j,p:p.p,o:['موافق، أبدأ على طول','أشكركم، بس ما يناسبني']})}else{this.get(m,`شكرًا على حضورك. ما توفقت هالمرة في وظيفة ${j.n}. ${p.why}`);S.cool[p.j]=this.day+3}}S.pend=S.pend.filter(p=>p.d>this.day);
     for(const[id,H]of Object.entries(S.homes))for(const g of H.g)if(!g.n&&this.rand()<.13){const p=person(g.id),I=[['المكيف ما يبرد زين، تقدر تشوف له حل؟','ac'],['في صوت من الحمام طول الليل.','wc'],['الغرفة تبي لها تنظيف.','dirt'],['ممكن بطانية زيادة؟','blk']],i=this.pick(H.am.ac?I.slice(1):I);this.get(g.id,i[0],{k:'iss',h:id,i:i[1],o:[i[1]==='blk'?'أبشر، الحين أجيبها':i[1]==='dirt'?'أنظفها لك اليوم':'أجيب فني اليوم (45 ريال)','آسف، ما أقدر الحين','هذا اللي عندنا']})}}
   social(h){const S=this.S,fr=Object.keys(S.chats).filter(i=>i[0]==='p'&&S.chats[i].rel>=28&&!S.chats[i].un);if(!fr.length||this.rand()>.3)return;const id=this.pick(fr),p=person(id),c=S.chats[id],F=(m,f)=>p.f?f:m;const T=[['وينك؟ ما سمعنا صوتك اليوم'],['وش علومك مع الشغل؟'],[`اليوم رحت ${this.pick(['البحر','السوق','المول','الحديقة'])}، الجو كان خيال`],[F('متفرّغ','متفرّغة')+' الليلة. تجي نتقهوى؟'],['شفت قناتك في تيوب؟ كمّل، شغلك حلو'],['سمعت إن الإيجارات تغيّرت. انتبه وأنت تدور بيت']];const m=T[this.rand()*(S.vids.length?6:4)|0];
-    if(c.rel>50&&this.rand()<.3){const k=this.pick(Object.keys(JOBS).filter(k=>!JOBS[k].cert&&k!==S.job?.k));S.ref={j:k,d:this.day+6};this.get(id,`سمعت إنهم يبون ${JOBS[k].n}، وأعرف المسؤول وكلمته عنك. مرّهم خلال هالأسبوع.`)}else this.get(id,m[0])}
+    if(c.rel>50&&this.rand()<.3){const k=this.pick(Object.keys(JOBS).filter(k=>!JOBS[k].cert&&!S.jobs.some(j=>j.k===k)));S.ref={j:k,d:this.day+6};this.get(id,`سمعت إنهم يبون ${JOBS[k].n}، وأعرف المسؤول وكلمته عنك. مرّهم خلال هالأسبوع.`)}else this.get(id,m[0])}
   // ───── الوظايف
   look(j){const S=this.S,f=JOBS[j].fit;return cl(.62+(S.fit>f?.3:S.fit===f?.24:S.fit===f-1?-.12:-.36)+(S.hair>=this.day?.14:0),0,1)}
   lookSay(j){const S=this.S,f=JOBS[j].fit;return(S.fit<f?`لبسك ما يناسب الوظيفة، يبي لها «${OUT[f].n}»`:S.fit>f?'مظهرك ممتاز، واضح إنك مهتم':'مظهرك مناسب')+(S.hair>=this.day?'، وحلاقتك مرتبة.':'.')}
-  can(j,p){const S=this.S,J=JOBS[j];if(S.job?.k===j)return'أنت تشتغل هنا';if(p&&S.cos[p])return'أنت صاحب الشركة';if(S.pend.some(p=>p.j===j))return'قابلتهم، وتنتظر الرد';if(S.cool[j]>this.day)return`رفضوك قبل. جرّب بعد ${S.cool[j]-this.day} يوم`;if(J.cert&&!S.cert[J.cert])return'لازم '+CERT[J.cert].n;if(this.hr<6||this.hr>=23.5)return'المقابلات من 6 الصبح إلى 11:30 الليل';return''}
+  can(j,p){const S=this.S,J=JOBS[j];if(S.jobs.some(q=>q.k===j))return'أنت تشتغل هنا';if(S.jobs.length>=MAXJ)return`عندك ${MAXJ} وظايف. اترك وحدة أول`;if(p&&S.cos[p])return'أنت صاحب الشركة';if(S.pend.some(p=>p.j===j))return'قابلتهم، وتنتظر الرد';if(S.cool[j]>this.day)return`رفضوك قبل. جرّب بعد ${S.cool[j]-this.day} يوم`;if(J.cert&&!S.cert[J.cert])return'لازم '+CERT[J.cert].n;if(this.hr<6||this.hr>=23.5)return'المقابلات من 6 الصبح إلى 11:30 الليل';return''}
   judge(j,place,test){const S=this.S,J=JOBS[j],look=this.look(j),ref=S.ref?.j===j&&S.ref.d>=this.day,score=look*.36+test*.6+S.sk.talk*.008+(S.rep-20)*.0012+(ref?.1:0),ok=score>=J.need&&test>=.35,low=look<test?'لبسك ومظهرك يبي لهم ترتيب.':'التجربة العملية يبي لها سرعة أكثر.';
     this.up('talk',.35);this.advance(45);if(ref)S.ref=null;const fast=J.need<.5;
     if(fast){if(!ok)S.cool[j]=this.day+1}else S.pend.push({j,p:place,ok,why:low,d:this.day+1});return{ok,fast,score,look,test,why:low}}
-  hire(j,p){if(this.S.job)this.S.job=null;this.S.job={k:j,place:p,lv:0,days:0,trial:3,perf:[],last:0,miss:0,from:this.day+1};this.chat('m:'+p);this.say('hired',j)}
-  fire(){const j=this.S.job;if(!j)return;this.S.cool[j.k]=this.day+6;this.S.job=null;this.say('fired',j.k)}
-  title(j=this.S.job){return JOBS[j.k].co?`${JOBS[j.k].n}، ${j.trial>0?RANK[0]:RANK[Math.min(6,j.lv+1)]}`:JOBS[j.k].n}
-  newCo(k){this.S.cos[k]=newCo(k,this.day);if(this.S.job?.place===k)this.S.job=null;this.chat('m:'+k)}
+  hire(j,p){const S=this.S;if(S.jobs.length>=MAXJ||S.jobs.some(q=>q.k===j))return false;S.jobs.push({k:j,place:p,lv:0,days:0,trial:3,perf:[],last:0,miss:0,from:this.day+1});this.chat('m:'+p);this.say('hired',j);return true}
+  // كل ما زادت وظايفك قصر الدوام، عشان يكفيها اليوم
+  hours(n=this.S.jobs.length){return[8,8,6,5][n]}
+  // هل يمديك تداوم فيها كلها بنفس اليوم؟
+  fits(add){const l=this.S.jobs.map(j=>j.k);if(add)l.push(add);const H=this.hours(l.length)+.4,go=(t,q)=>!q.length||q.some((k,i)=>{const J=JOBS[k],s=Math.max(t,J.h[0]);return s<=(J.nt?28.9:J.h[1])&&go(s+H,q.filter((_,x)=>x!==i))});return go(6,l)}
+  fire(j){const S=this.S;if(!S.jobs.includes(j))return;S.cool[j.k]=this.day+6;S.jobs=S.jobs.filter(q=>q!==j);this.say('fired',j.k)}
+  title(j=this.S.jobs[0]){return JOBS[j.k].co?`${JOBS[j.k].n}، ${j.trial>0?RANK[0]:RANK[Math.min(6,j.lv+1)]}`:JOBS[j.k].n}
+  newCo(k){this.S.cos[k]=newCo(k,this.day);this.S.jobs=this.S.jobs.filter(j=>j.place!==k);this.chat('m:'+k)}
   coTaken(k){return this.S.cos[k]||this.coc?.[k]}
-  wage(j=this.S.job){return Math.round(JOBS[j.k].pay*(1+(JOBS[j.k].co?.22:.14)*j.lv)*(j.trial>0?.6:1))}
-  canWork(){const j=this.S.job;if(!j)return'ما عندك وظيفة';const[a,b]=JOBS[j.k].h;if(this.wd===5)return'اليوم الجمعة، إجازة';if(j.last===this.day)return'خلصت دوامك اليوم. ارجع بكرة';if(this.hr<a)return`الدوام يبدأ ${this.clock(a*60)}`;if(this.hr>b)return`تأخرت. لازم توصل قبل ${this.clock(b*60)}`;return''}
-  shift(score){const S=this.S,j=S.job,J=JOBS[j.k],w=this.wage(j),d=this.day;j.last=d;const n=Math.round(w*(.72+.5*score));this.advance(8*60,'work');if(S.job!==j)return{n:0};this.earn(n,'راتب يوم: '+J.n);S.st.shifts++;j.days++;j.perf.push(score);if(j.perf.length>8)j.perf.shift();S.rep=cl(S.rep+.6);this.up(J.g==='quiz'?'talk':J.g,.35);const avg=j.perf.reduce((a,b)=>a+b,0)/j.perf.length;let res='';
-    if(j.trial>0&&--j.trial===0){if(avg>=.42){res='trial';this.get('m:'+j.place,'خلصت التجربة وشغلك عجبنا. ثبّتناك براتب كامل، ألف مبروك!');S.rep=cl(S.rep+4)}else{res='out';this.get('m:'+j.place,'خلصت أيام التجربة، والأداء أقل من المطلوب. بالتوفيق في مكان ثاني.');this.fire()}}
+  wage(j=this.S.jobs[0]){return Math.round(JOBS[j.k].pay*(1+(JOBS[j.k].co?.22:.14)*j.lv)*(j.trial>0?.6:1))}
+  // الدوام الليلي مفتوح لين 5 الفجر، وينحسب على اليوم اللي قبله
+  wday(j){return JOBS[j.k].nt&&this.hr<5?this.day-1:this.day}
+  canWork(j){if(!j)return'ما عندك وظيفة';const[a,b]=JOBS[j.k].h,D=this.wday(j);if((D-1)%7===5)return'اليوم الجمعة، إجازة';if(j.last===D)return'خلصت دوامك اليوم. ارجع بكرة';if(D<this.day)return'';if(this.hr<a)return`الدوام يبدأ ${this.clock(a*60)}`;if(this.hr>b)return`تأخرت. لازم توصل قبل ${this.clock(b*60)}`;return''}
+  shift(score,j){const S=this.S,J=JOBS[j.k],w=this.wage(j),d=this.wday(j);j.last=d;const n=Math.round(w*(.72+.5*score));this.advance(this.hours()*60,'work');if(!S.jobs.includes(j))return{n:0};this.earn(n,'راتب يوم: '+J.n);S.st.shifts++;j.days++;j.perf.push(score);if(j.perf.length>8)j.perf.shift();S.rep=cl(S.rep+.6);this.up(J.g==='quiz'?'talk':J.g,.35);const avg=j.perf.reduce((a,b)=>a+b,0)/j.perf.length;let res='';
+    if(j.trial>0&&--j.trial===0){if(avg>=.42){res='trial';this.get('m:'+j.place,'خلصت التجربة وشغلك عجبنا. ثبّتناك براتب كامل، ألف مبروك!');S.rep=cl(S.rep+4)}else{res='out';this.get('m:'+j.place,'خلصت أيام التجربة، والأداء أقل من المطلوب. بالتوفيق في مكان ثاني.');this.fire(j)}}
     else if(j.trial===0&&j.days%7===0&&avg>.6&&j.lv<6){j.lv++;res='up';this.get('m:'+j.place,`شغلك ممتاز. ترقية! راتبك صار ${this.wage(j)} ريال في اليوم.`)}
     if(j&&j.miss>0&&j.days%5===0)j.miss--;return{n,res,avg}}
   // ───── الدراسة والقناة
@@ -88,17 +96,17 @@ export class Life{
     for(const[c,m]of PLAQ)if(sb<c&&S.subs>=c&&!(S.plq>=c)){S.plq=c;this.earn(m,'مكافأة درع تيوب');this.note(`وصلت ${c.toLocaleString('en')} مشترك! جاك درع ومعه ${m.toLocaleString('en')} ريال`,'g')}
     if(v.c.length<14&&this.rand()<.22){const h=VID[v.k].home;v.c.push({n:person('c'+(this.rand()*400|0)).n,t:this.pick(this.rand()<v.q*.6+.4?(h?COM.good:COM.any):COM.bad.slice(0,h?5:2))})}}
   tube(){const S=this.S;for(const v of S.vids){const a=(S.t-v.t)/D;if(a<30)this.watch(v,v.pot*Math.exp(-a/3.2)/24*(.6+this.rand()*.8))}}
-  video(k,q,hid,ln){const S=this.S,V=VID[k],same=S.vids.filter(v=>v.d===this.day&&v.k===k).length,hot=this.rand()<.12,pot=(1500+Math.pow(S.subs,.6)*16)*V.v*(.35+q)*(hot?5:.75+this.rand()*.6)*Math.pow(.6,same),v={k,h:hid,q,d:this.day,t:S.t,pot,v:0,l:0,c:[],e:0,ln,pl:k==='day'?S.job?.place:k==='comp'?this.pick(Object.keys(S.cos)):VID[k].pl,hot:hot?1:0};S.vids.unshift(v);if(S.vids.length>60)S.vids.pop();for(const id of hid?[hid]:Object.keys(S.homes))S.buzz[id]=Math.min(4,(S.buzz[id]||0)+V.b*(.35+q*.6)*(1+Math.log10(1+S.subs)*.3));this.watch(v,pot*.22);if(hot)this.note('المقطع طلع ترند! المشاهدات تطير','g');this.advance(45);this.up('talk',.25)}
+  video(k,q,hid,ln){const S=this.S,V=VID[k],same=S.vids.filter(v=>v.d===this.day&&v.k===k).length,hot=this.rand()<.12,pot=(1500+Math.pow(S.subs,.6)*16)*V.v*(.35+q)*(hot?5:.75+this.rand()*.6)*Math.pow(.6,same),v={k,h:hid,q,d:this.day,t:S.t,pot,v:0,l:0,c:[],e:0,ln,pl:k==='day'?S.jobs[0]?.place:k==='comp'?this.pick(Object.keys(S.cos)):VID[k].pl,hot:hot?1:0};S.vids.unshift(v);if(S.vids.length>60)S.vids.pop();for(const id of hid?[hid]:Object.keys(S.homes))S.buzz[id]=Math.min(4,(S.buzz[id]||0)+V.b*(.35+q*.6)*(1+Math.log10(1+S.subs)*.3));this.watch(v,pot*.22);if(hot)this.note('المقطع طلع ترند! المشاهدات تطير','g');this.advance(45);this.up('talk',.25)}
   // ───── الهدف الحالي
   goalText(){const S=this.S,H=Object.values(S.homes),n=H.length;if(!n)return'دور لك بيت. دور على لوحة «للإيجار» في الحارة القديمة وكلّم صاحب البيت';const due=this.rentDue();
-    if(!H.some(h=>h.open))return'افتح بيتك للنزلاء من تطبيق «نُزلي» في الجوال';if(!S.job&&!S.pend.length)return'دور وظيفة. شوف تطبيق «وظايف» وروح قابلهم بنفسك';if(!S.job)return'انتظر رد المقابلة، يوصلك في المحادثات';if(!S.vids.length)return'صوّر فيديو لبيتك في «تيوب» عشان يجون نزلاء';if(due&&S.money<due.H.rent)return`اجمع إيجارك: ${S.money} من ${due.H.rent} ريال، باقي ${Math.max(0,due.left)} يوم`;if(n<2)return S.money>18000&&!Object.keys(S.cos).length?'معك مبلغ زين. اشترِ أول شركة من تطبيق «شركاتي»':'وسّع شغلك: استأجر بيت ثاني وأجّره';if(!H.some(h=>h.k==='own'))return'الحلم الكبير: اشترِ بيت ملك لك';const C=Object.keys(S.cos);if(!C.length)return'اشترِ أول شركة لك. شوف تطبيق «شركاتي»';return C.length<3?'كبّر شركتك أو اشترِ ثانية':'صرت من كبار المدينة. كبّر إمبراطوريتك'}
+    if(!H.some(h=>h.open))return'افتح بيتك للنزلاء من تطبيق «نُزلي» في الجوال';if(!S.jobs.length&&!S.pend.length)return'دور وظيفة. شوف تطبيق «وظايف» وروح قابلهم بنفسك';if(!S.jobs.length)return'انتظر رد المقابلة، يوصلك في المحادثات';if(!S.vids.length)return'صوّر فيديو لبيتك في «تيوب» عشان يجون نزلاء';if(due&&S.money<due.H.rent)return`اجمع إيجارك: ${S.money} من ${due.H.rent} ريال، باقي ${Math.max(0,due.left)} يوم`;if(n<2)return S.money>18000&&!Object.keys(S.cos).length?'معك مبلغ زين. اشترِ أول شركة من تطبيق «شركاتي»':'وسّع شغلك: استأجر بيت ثاني وأجّره';if(!H.some(h=>h.k==='own'))return'الحلم الكبير: اشترِ بيت ملك لك';const C=Object.keys(S.cos);if(!C.length)return'اشترِ أول شركة لك. شوف تطبيق «شركاتي»';return C.length<3?'كبّر شركتك أو اشترِ ثانية':'صرت من كبار المدينة. كبّر إمبراطوريتك'}
   // ───── ردود الأزرار في المحادثات
   answer(id,i){const S=this.S,c=S.chats[id],a=c?.ask;if(!a)return;c.ask=null;this.sent(id,a.o[i]);const p=person(id),H=S.homes[a.h],g=H?.g.find(g=>g.id===id),L=t=>this.get(id,t),F=(m,f)=>p.f?f:m;
     if(a.k==='hello'){if(g)g.mood+=[1,.5,-1.2][i];this.rel(id,[6,3,-8][i]);L([F('الله يحييك، شكرًا','الله يحييك، مشكور'),'تمام، مشكور','طيب... شكرًا على الترحيب'][i])}
     else if(a.k==='iss'){if(i===0){const cost=/ac|wc/.test(a.i)?45:0;if(!this.pay(cost,'تصليح'))L('يعني ما تقدر؟ طيب');else{if(g)g.mood+=1;if(a.i==='dirt'&&H)H.clean=cl(H.clean+25);this.rel(id,8);L('ما قصرت، انحلت المشكلة')}}else{if(g)g.mood-=i===1?.6:1.6;this.rel(id,-4*i);L(i===1?'طيب، على أمل تنحل':'بكتبها في التقييم')}}
     else if(a.k==='rent'){if(i===0){this.rel(id,3);L('كفو. هذا العشم.')}else this.delay(id,a.h)}
     else if(a.k==='late'){if(H){const ok=p.tr!=='جاد'||S.chats[id].rel>35;if(ok){H.late=Math.max(H.late,i?3:2);L('طيب، أصبر عليك. بس لا تخليني أندم.')}else L('الوعد ما يدفع فاتورتي. عندك يومين.')}}
-    else if(a.k==='job'){if(i===0){const had=S.job;this.hire(a.j,a.p);L(`حياك. دوامك يبدأ بكرة، ولازم توصل قبل ${this.clock(JOBS[a.j].h[1]*60)}.${had?' وبلغنا شغلك القديم.':''}`)}else L('على راحتك، بالتوفيق.')}
+    else if(a.k==='job'){if(i===0){if(!this.hire(a.j,a.p)){L(`عندك ${MAXJ} وظايف الحين. اترك وحدة وبعدها وافق.`);c.ask=a;return}L(`حياك. دوامك يبدأ بكرة، ولازم توصل قبل ${this.clock(JOBS[a.j].h[1]*60)}.`)}else L('على راحتك، بالتوفيق.')}
     else if(a.k==='buy'){if(!H||H.k!=='own')return L('شكل البيت راح. خيرها بغيرها');if(i===0){L('الله يبارك. حوّلت المبلغ الحين');this.sell(a.h,a.n);this.note(`بعت البيت بـ ${a.n.toLocaleString('en')} ريال`,'g')}else if(i===1&&this.rand()<.5+S.sk.talk*.03){const n=Math.min(H.sale,Math.round(a.n*1.05/500)*500);this.get(id,`آخر كلام عندي ${n.toLocaleString('en')} ريال`,{k:'buy2',h:a.h,n,o:['تم، على البركة','لا، شكرًا']})}else L('الله يوفقك، بدور غيره')}
     else if(a.k==='buy2'){if(i===0&&H?.k==='own'){L('مبروك علينا كلنا');this.sell(a.h,a.n)}else L('خيرها بغيرها')}
     else if(a.k==='co')coAnswer(this,id,a,i);
