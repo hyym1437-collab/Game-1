@@ -2,7 +2,7 @@
 import{HT,BUY,OUT,AMEN,DECOR,JOBS,CERT,CV,RANK,TUBE,PLAQ,PLACES,VID,COM,VEH,DAYS,SK}from'./data.js';
 import{rng,addr}from'./city.js';import{person}from'./people.js';import{newCo,coNight,coAnswer,coPrice}from'./co.js';
 export const cl=(v,a=0,b=100)=>Math.max(a,Math.min(b,v)),D=1440;
-export const fresh=(name,look)=>({v:1,id:Math.random().toString(36).slice(2,10),name,look,t:8*60,money:1,fit:0,rep:20,sk:{hand:0,math:0,mem:0,quick:0,talk:0},cert:{},study:null,job:null,cool:{},pend:[],homes:{},main:null,beds:0,chats:{},vids:[],subs:0,lk:0,plq:0,buzz:{},tx:[],veh:'bike',les:0,mkt:1,off:{},pos:null,st:{guests:0,earned:0,shifts:0},goal:0,cos:{},gar:['bike'],esc:[]});
+export const fresh=(name,look)=>({v:1,id:Math.random().toString(36).slice(2,10),name,look,t:8*60,money:1,fit:0,rep:20,sk:{hand:0,math:0,mem:0,quick:0,talk:0},cert:{},study:null,job:null,cool:{},pend:[],homes:{},main:null,beds:0,chats:{},vids:[],subs:0,lk:0,plq:0,buzz:{},tx:[],veh:'bike',les:0,mkt:1,off:{},pos:null,st:{guests:0,earned:0,shifts:0},goal:0,cos:{},gar:['bike'],esc:[],codes:{}});
 // حفظ قديم؟ نكمّل الناقص
 export const fix=S=>{if(S.lk===undefined)S.lk=(S.vids||[]).reduce((a,v)=>a+(v.l||0),0);for(const v of S.vids||[])v.t??=(v.d-1)*1440;const f=fresh(S.name,S.look);for(const k in f)if(S[k]===undefined)S[k]=f[k];if(S.veh&&!S.gar.includes(S.veh))S.gar.push(S.veh);if(!S.gar.includes('bike'))S.gar.push('bike');if(!S.veh)S.veh='bike';S.look=S.look&&Number.isInteger(S.look.ch)?S.look:{ch:0,f:0};for(const k of['hunger','energy','clean'])delete S[k];return S};
 export class Life{
