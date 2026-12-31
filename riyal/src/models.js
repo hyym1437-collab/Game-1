@@ -50,7 +50,7 @@ export class Human{
     A[0].rotation.set(-s*aa+(mode==='phone'?-1.15:0),0,-.09-(v>.2?0:Math.sin(this.ph)*.012));A[1].rotation.set(mode==='talk'?-.75+Math.sin(this.ph*2.3)*.28:s*aa,0,.09+(mode==='talk'?-.2:0));this.b.rotation.y=v>.2?s*.07:0;this.b.rotation.x=k*.07}
 }
 // ───── السيارات
-export function carGeo(k){const suv=k==='suv',H=suv?.32:0,L=suv?2.35:2.25;
+export function carGeo(k){const suv=k==='suv',sp=k==='super',H=suv?.32:sp?-.2:0,L=suv?2.35:2.25;
   const low=new T.Shape();low.moveTo(-L,.38);low.lineTo(-L-.02,.62+H*.5);low.quadraticCurveTo(-L+.05,.86+H*.6,-L+.35,.88+H*.6);low.lineTo(1.0,.92+H*.6);low.quadraticCurveTo(L-.15,.84+H*.6,L,.66+H*.4);low.lineTo(L+.02,.4);
   low.lineTo(1.82,.34);low.absarc(1.42,.34,.4,0,Math.PI,false);low.lineTo(-1,.32);low.absarc(-1.4,.34,.4,0,Math.PI,false);low.closePath();
   const ex=(s,w,b)=>new T.ExtrudeGeometry(s,{depth:w-b*2,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:2,curveSegments:5}).translate(0,0,-(w-b*2)/2).rotateY(-Math.PI/2);
@@ -63,7 +63,7 @@ export function carGeo(k){const suv=k==='suv',H=suv?.32:0,L=suv?2.35:2.25;
   const tr=[];for(const s of[-1,1])tr.push(box(.34,.13,.06,0xfdf6e2,s*.62,.68+H*.4,L+.06),box(.36,.12,.05,0xa3140f,s*.62,.74+H*.5,-L-.08),box(.2,.12,.14,0x1a1a1a,s*.98,1.0+H*.6,.78),box(.012,.025,.14,0xcfcfcf,s*.985,.8+H*.5,-.15));
   tr.push(box(1.05,.17,.05,0x111315,0,.5+H*.3,L+.08),box(.5,.12,.03,0xf0f0ea,0,.45,L+.115),box(.5,.12,.03,0xf0f0ea,0,.56,-L-.1),box(1.72,.12,4.3,0x17181a,0,.33,0));
   for(const x of[-1,1])for(const z of[1.42,-1.4])tr.push(tint(new T.CylinderGeometry(.335,.335,.22,18).rotateZ(1.57).translate(x*.8,.335,z),0x141414),tint(new T.CylinderGeometry(.2,.2,.235,10).rotateZ(1.57).translate(x*.8,.335,z),0xb9bcbe),tint(new T.CylinderGeometry(.06,.06,.245,8).rotateZ(1.57).translate(x*.8,.335,z),0x4a4a4a));
-  return{paint,glass,trim:merge(tr)}}
+  if(sp){for(const s of[-1,1])tr.push(box(.08,.3,.3,0x15181a,s*.62,.88,-L+.25));tr.push(box(1.7,.05,.42,0x15181a,0,1.05,-L+.22),box(1.9,.06,.5,0x15181a,0,.3,L-.1))}return{paint,glass,trim:merge(tr)}}
 export const carMat={paint:new T.MeshPhysicalMaterial({roughness:.32,metalness:.35,clearcoat:1,clearcoatRoughness:.08}),glass:new T.MeshStandardMaterial({color:0x11161a,roughness:.06,metalness:.7}),trim:new T.MeshStandardMaterial({vertexColors:true,roughness:.5})};
 const cg={};export function car(k,c){const G=cg[k]||(cg[k]=carGeo(k)),g=new T.Group();const p=carMat.paint.clone();p.color.set(c);for(const[a,m]of[['paint',p],['glass',carMat.glass],['trim',carMat.trim]]){const q=new T.Mesh(G[a],m);q.castShadow=true;g.add(q)}return g}
 export function bike(c){const a=[],tub=(x0,y0,z0,x1,y1,z1,r,cc)=>{const p=new V3(x0,y0,z0),q=new V3(x1,y1,z1),d=q.clone().sub(p),g=new T.CylinderGeometry(r,r,d.length(),6);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new V3(0,1,0),d.clone().normalize()));p.add(q).multiplyScalar(.5);g.translate(p.x,p.y,p.z);a.push(tint(g,cc))};

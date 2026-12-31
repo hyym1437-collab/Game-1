@@ -1,11 +1,11 @@
 // الأونلاين: صاحب الغرفة يوصّل بين الأجهزة (WebRTC). كل لاعب فلوسه وحفظه عنده
 import Peer from'peerjs';import{okT}from'./trade.js';
-const PRE='hussain-riyal-v3-',AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789',num=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
+const PRE='hussain-riyal-v4-',AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789',num=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
 export const clean=(s,n=14)=>String(s??'').replace(/[<>&"'`\\\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,n);
 const opts=()=>{const b=new URLSearchParams(location.search).get('broker');if(!b||!/^(localhost|127\.0\.0\.1):\d+$/.test(b))return{};const[h,p]=b.split(':');return{host:h,port:+p,path:'/',secure:false,config:{iceServers:[]}}};
 export const ERR={'peer-unavailable':'ما لقينا غرفة بهذا الرمز. تأكد منه وإن صاحبك فاتح اللعبة','browser-incompatible':'متصفحك ما يدعم اللعب مع الأصحاب. جرّب Chrome أو Edge',full:'الغرفة مليانة (8 لاعبين)',lost:'انقطع الاتصال بصاحب الغرفة. لعبتك محفوظة وتقدر تكمّل',net:'ما قدرنا نتصل. تأكد من الإنترنت وجرّب مرة ثانية'};
 // الحالة: [x,z,اتجاه,سرعة,مكان,مركبة,لبس]
-const okS=s=>Array.isArray(s)&&num(s[0],-500,9000)&&num(s[1],-500,900)&&num(s[2],-1e3,1e3)&&num(s[3],-60,60)&&(s[4]===0||typeof s[4]==='string'&&s[4].length<8)&&(s[5]===0||['bike','old','sedan','suv'].includes(s[5]))&&num(s[6],0,3)&&num(s[7],0,11);
+const okS=s=>Array.isArray(s)&&num(s[0],-500,9000)&&num(s[1],-500,900)&&num(s[2],-1e3,1e3)&&num(s[3],-60,60)&&(s[4]===0||typeof s[4]==='string'&&s[4].length<8)&&(s[5]===0||['bike','old','sedan','suv','super','race'].includes(s[5]))&&num(s[6],0,3)&&num(s[7],0,11);
 const ids=(a,x)=>Array.isArray(a)?a.filter(s=>typeof s==='string'&&s.length<10&&x.test(s)).slice(0,60):[];
 const okI=i=>i&&typeof i==='object'?{name:clean(i.name)||'لاعب',homes:Array.isArray(i.homes)?i.homes.filter(h=>/^h\d{1,3}$/.test(h)).slice(0,60):[],open:/^h\d{1,3}$/.test(i.open)?i.open:0,price:num(i.price,1,9999)?Math.round(i.price):0,job:clean(i.job,40),own:ids(i.own,/^h\d{1,3}$/),cos:ids(i.cos,/^[a-z]+\d?$/),gar:ids(i.gar,/^[a-z]+$/),day:num(i.day,1,1e6)?i.day|0:1}:null;
 export class Room{
