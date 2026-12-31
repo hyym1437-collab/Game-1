@@ -67,6 +67,9 @@ export function civLook(seed){let s=seed*2654435761>>>0;const r=n=>{s=Math.imul(
 export const copLook=seed=>({seed,skin:seed%4,hair:seed%4,sex:'m',type:'p',top:0x1b2436,bot:0x151a24,beard:.35,vest:1,cap:seed%3>0,capc:0x141c2c});
 export const swatLook=seed=>({seed,skin:seed%4,hair:0,sex:'m',type:'p',top:0x1a1c1e,bot:0x1a1c1e,vest:1,mask:1,cap:1,capc:0x101214});
 export const guardLook=seed=>({seed,skin:1+seed%3,hair:0,sex:'m',type:'p',top:0xc9c6ba,bot:0x1c1f26,beard:.6,cap:1,capc:0x1c1f26});
+const RIV=[[0x5e1522,0x1c1d21],[0x9c7614,0x2a2620],[0x3a2a5c,0x18181c]];
+// the rival gangs: one colour each, covered faces except for the leader
+export const rivalLook=s=>{const g=RIV[s%3]||RIV[0],k=Math.floor(s/3),l=k%4===0;return{sex:'m',type:'c',top:g[0],bot:g[1],pat:l?3:0,c2:0x101114,scarf:0,skin:1+k%3,hair:1,beard:.8,mask:l?0:1,bag:0,vest:k%2,scf:false}};
 export const playerLook=(o,mask,bag,skin=1,vest=0)=>{const f=OUTFITS[o]||OUTFITS[0];return{sex:'m',type:f[1],top:f[2],bot:f[3],pat:f[4],c2:f[5],scarf:f[5],skin,hair:1,beard:.55,mask,bag,vest,scf:!mask}};
 
 const Yx=new V3(0,1,0),Xx=new V3(1,0,0),Zx=new V3(0,0,1);
@@ -88,7 +91,7 @@ export class Person{constructor(scene,look){this.scene=scene;this.root=new THREE
  pose(o,dt){const s=this.s,D=this.D,X=D.ix,Q=this.Q,P=this.P,J=D.J;this.t+=dt;const k=(n,v,r=9)=>s[n]=damp(s[n],v,r,dt);
   k('v',o.v||0,10);s.ang=dampAng(s.ang,o.ang||0,8,dt);k('aim',o.aim?1:0,13);k('crouch',o.crouch?1:0,9);k('hands',o.st===1?1:0,7);k('phone',o.st===2?1:0,6);k('cower',o.st===3?1:0,7);k('dead',o.st===4?1:0,4.5);k('lie',o.st===11?1:0,4);k('talk',o.st===7?1:0,5);k('onh',o.st===9||o.st===11?1:0,8);k('work',o.st===8?1:0,8);k('lap',o.st===10?1:0,8);k('air',o.air?1:0,10);k('pistol',o.weapon===1?1:0,12);k('rifle',o.weapon>=2?1:0,12);s.pitch=damp(s.pitch,o.pitch||0,18,dt);s.kick=damp(s.kick,0,16,dt);
   this.setGun(s.dead>.3||o.st===1||o.st===9||o.st===11?0:o.st===10?4:o.weapon||0);
-  const v=s.v,run=clamp((v-1.9)/2.6,0,1),mv=clamp(v/.7,0,1);const stride=lerp(1.45,lerp(2.2,3.5,clamp((v-3)/5,0,1)),run);let ang=s.ang,dirn=1;if(Math.abs(ang)>1.9){ang=ang>0?ang-Math.PI:ang+Math.PI;dirn=-1}this.ph+=dirn*v*dt/stride;const u=this.ph,TT=this.t,br=Math.sin(TT*1.5);
+  const v=s.v,run=clamp((v-1.9)/2.6,0,1),mv=clamp(v/.7,0,1);const stride=lerp(1.45,lerp(2.2,3.5,clamp((v-3)/5,0,1)),run);let ang,dirn;if(s.dr===undefined)s.dr=1;if(Math.abs(s.ang)>1.95)s.dr=-1;else if(Math.abs(s.ang)<1.6)s.dr=1;dirn=s.dr;ang=s.ang;if(dirn<0)ang=ang>0?ang-Math.PI:ang+Math.PI;s.hy=damp(s.hy||0,clamp(ang,-.9,.9),11,dt);ang=s.hy;this.ph+=dirn*v*dt/stride;const u=this.ph,TT=this.t,br=Math.sin(TT*1.5);
   const cr=Math.max(s.crouch,s.cower*1.12),dead=s.dead,armed=Math.max(s.pistol,s.rifle)*(1-s.lap),aim=s.aim*armed;
   // torso
   const sw=Math.sin(u*TAU),lean=lerp(.03,.24,run)*mv*(1-aim*.7)+cr*.42+s.work*.35+s.cower*.35;const hy=ang*(1-0)*mv;const blade=aim*s.rifle*.42;
