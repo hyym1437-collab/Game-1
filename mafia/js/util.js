@@ -73,3 +73,5 @@ export const patch=(mat,key,fn)=>{mat.onBeforeCompile=s=>{for(const k in U)s.uni
 
 // Entities that own a 3D view: taking one out of the list always takes its body out of the scene too
 export class Ents extends Map{delete(k){const e=this.get(k);if(e?.view){e.view.dispose();e.view=null}return super.delete(k)}clear(){for(const e of this.values())if(e.view){e.view.dispose();e.view=null}super.clear()}}
+
+export const NG=8; // rival gangs

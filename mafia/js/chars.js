@@ -1,6 +1,6 @@
 // People: one skinned mesh each, shader-dressed, posed by a small procedural animator with arm IK
 import * as THREE from 'three';
-import {MB,U,patch,clamp,lerp,damp,dampAng,TAU} from './util.js';
+import {NG,MB,U,patch,clamp,lerp,damp,dampAng,TAU} from './util.js';
 import {mats} from './city.js';
 const V3=THREE.Vector3,QT=THREE.Quaternion;const DATA={};export const PART=['skin','eye','hair','shirt','pants','shoes','mask','vest','cap','belt','robe','scarf','bag','hands','longhair','hijab','robetop'];
 const dec=(b,A)=>{const x=atob(b),u=new Uint8Array(x.length);for(let i=0;i<x.length;i++)u[i]=x.charCodeAt(i);return new A(u.buffer)};
@@ -67,9 +67,9 @@ export function civLook(seed){let s=seed*2654435761>>>0;const r=n=>{s=Math.imul(
 export const copLook=seed=>({seed,skin:seed%4,hair:seed%4,sex:'m',type:'p',top:0x1b2436,bot:0x151a24,beard:.35,vest:1,cap:seed%3>0,capc:0x141c2c});
 export const swatLook=seed=>({seed,skin:seed%4,hair:0,sex:'m',type:'p',top:0x1a1c1e,bot:0x1a1c1e,vest:1,mask:1,cap:1,capc:0x101214});
 export const guardLook=seed=>({seed,skin:1+seed%3,hair:0,sex:'m',type:'p',top:0xc9c6ba,bot:0x1c1f26,beard:.6,cap:1,capc:0x1c1f26});
-const RIV=[[0x5e1522,0x1c1d21],[0x9c7614,0x2a2620],[0x3a2a5c,0x18181c]];
-// the rival gangs: one colour each, covered faces except for the leader
-export const rivalLook=s=>{const g=RIV[s%3]||RIV[0],k=Math.floor(s/3),l=k%4===0;return{sex:'m',type:'c',top:g[0],bot:g[1],pat:l?3:0,c2:0x101114,scarf:0,skin:1+k%3,hair:1,beard:.8,mask:l?0:1,bag:0,vest:k%2,scf:false}};
+const RIV=[[0x5e1522,0x1c1d21,10],[0x9c7614,0x2a2620,10],[0x3a2a5c,0x18181c,11],[0xa4541a,0x26221e,13],[0x21506e,0x2b3038,11],[0x1f7a6b,0x1b1c20,12],[0x8a8f94,0x15161a,10],[0x6f8a3a,0x3a4256,12]];
+// the rival gangs: one colour each, covered faces except for the leader. Gang 6 never shows a face
+export const rivalLook=s=>{const n=s%NG,g=RIV[n]||RIV[0],k=Math.floor(s/NG),l=k%8===0;return{sex:'m',type:'c',top:g[0],bot:g[1],pat:l?3:n===7?2:0,c2:0x101114,scarf:0,skin:k%4,hair:1,beard:.35+(k%3)*.3,mask:n===6?1:l||n===7?0:1,bag:0,vest:n===7?0:l?1:k%2,scf:false}};
 export const playerLook=(o,mask,bag,skin=1,vest=0)=>{const f=OUTFITS[o]||OUTFITS[0];return{sex:'m',type:f[1],top:f[2],bot:f[3],pat:f[4],c2:f[5],scarf:f[5],skin,hair:1,beard:.55,mask,bag,vest,scf:!mask}};
 
 const Yx=new V3(0,1,0),Xx=new V3(1,0,0),Zx=new V3(0,0,1);
@@ -123,10 +123,10 @@ export class Person{constructor(scene,look){this.scene=scene;this.root=new THREE
   const ts=TT;
   for(const[S,sg]of[['L',1],['R',-1]]){const r=D.r[S],sh=P[X['uparm'+S]],ua=Q[X['uparm'+S]],la=Q[X['loarm'+S]],ha=Q[X['hand'+S]];
     // free swing
-    const w=u+(S==='L'?.5:0);let fl_=Math.cos(w*TAU)*lerp(.38,.85,run)*mv-.05+lean*.2,el=lerp(.22,1.55,run)*mv+.16+(Math.max(0,Math.cos(w*TAU)))*.25*mv,ab=lerp(.13,.20,run);
+    const w=u+(S==='L'?.5:0);let fl_=Math.cos(w*TAU)*lerp(.38,.85,run)*mv-.05+lean*.2,el=lerp(.22,1.38,run)*mv+.16+(Math.max(0,Math.cos(w*TAU)))*.25*mv,ab=lerp(.13,.20,run);
     if(s.talk>.02&&S==='R'){fl_=lerp(fl_,.5+.2*Math.sin(ts*4.1),s.talk);el=lerp(el,1.35+.35*Math.sin(ts*5.3),s.talk)}
     if(s.dead>.01){fl_=lerp(fl_,sg>0?.4:-.1,s.dead);ab=lerp(ab,sg>0?1.15:.75,s.dead);el=lerp(el,.6,s.dead)}
-    const d=t1.set(sg*Math.sin(ab)*Math.cos(fl_),-Math.cos(fl_)*Math.cos(ab),Math.sin(fl_));q1.setFromAxisAngle(Yx,hy*.5*(1-aim));d.applyQuaternion(q1);const po=t2.set(sg*.25,-Math.sin(fl_)*.2,-1);frame(ua,r.ua,BACK,d,po);t3.crossVectors(d,po).normalize();const e=t4.copy(d).applyAxisAngle(t3,-el*1);if(e.z<d.z&&el>.02)e.copy(d).applyAxisAngle(t3,el);frame(la,r.la,BACK,e,po);
+    const d=t1.set(sg*Math.sin(ab)*Math.cos(fl_),-Math.cos(fl_)*Math.cos(ab),Math.sin(fl_));q1.setFromAxisAngle(Yx,hy*.5*(1-aim));d.applyQuaternion(q1);const po=t2.set(sg*.25,-Math.sin(fl_)*.2,-1);frame(ua,r.ua,BACK,d,po);t3.crossVectors(d,po).normalize();const e=t4.copy(d).applyAxisAngle(t3,-el*1);po.applyAxisAngle(t3,-el);frame(la,r.la,BACK,e,po);
     let hf=t5.copy(e),hp=t6.set(-sg,.0,-.15);frame(ha,r.f,r.p,hf,hp);
     // reach targets
     let w_=0;const T=b_T,pole=b_P,F=b_F,Pm=b_M;const reach=(k2,x,y,z)=>{if(k2>w_){w_=k2;T.set(x,y,z)}};

@@ -76,7 +76,7 @@ export class Sim{constructor(G){this.G=G;this.nid=100;this.t=0;this.acc=0;this.s
   else if(t==='face'){const k=G.wanted.k;k.f=k.f.filter(x=>x!==pl.id)}
   else if(t==='chief'){if(pl===G.me||pl.id===G.chiefId())if(G.players.has(a)){G.setChief(a);G.emit('cnote',a)}}
   else if(t==='gtalk'){if(pl.id===G.chiefId()&&typeof a==='string'&&this.gangs){const x=a.slice(0,100);G.emit('gmsg',-1,x,pl.name||'الرئيس');this.gangs.hear(x)}}
-  else if(t==='gact'){if(pl.id===G.chiefId()&&['ally','war','help','pass'].includes(b)&&[0,1,2].includes(a))this.gangs?.act(a,b)}
+  else if(t==='gact'){if(pl.id===G.chiefId()&&['ally','war','help','pass'].includes(b)&&Number.isInteger(a))this.gangs?.act(a,b)}
   else if(t==='moved'){G.hide=a;G.wanted.newHome=1}
   else if(t==='hack')this.hack(a,b);
   else if(t==='honk'){for(const q of G.cars.values())if(q.drv==='n'&&dist2(q.x,q.z,pl.x,pl.z)<18)q.hurry=3}}
