@@ -7,7 +7,7 @@ import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {NG,U,MB,Ents,noiseTexture,clamp,lerp,damp,dampAng,dist2,ray,TAU,money,hash} from './util.js';
-import {makeMaterials,buildCity,shops,loot,hideouts,groundY,roomAt,roomLOD,mats,signMat,lampPts,bc} from './city.js';
+import {makeMaterials,buildCity,shops,loot,hideouts,groundY,roomAt,roomLOD,CAMP,mats,signMat,lampPts,bc} from './city.js';
 import {Sky} from './sky.js';
 import {loadPeople,Person,civLook,rivalLook,copLook,swatLook,guardLook,playerLook} from './chars.js';
 import {CarView,TYPES} from './cars.js';
@@ -20,7 +20,7 @@ import {HACKS,BOTN,LOOK,okTeam} from './crew.js';
 import * as au from './audio.js';
 import {touchControls} from './touch.js';
 const $=i=>document.getElementById(i),V3=THREE.Vector3;
-const fresh=()=>({v:1,name:'',money:2500,carry:0,cap:120000,outfit:0,mask:0,skin:1,hp:100,armor:100,ammo:[60,150,3],mag:[15,30,1],clothes:[0,3,8,9],items:[],kits:2,car:{type:0,color:7,plate:4711,hp:100},hide:0,owned:[0],team:'swh',ride:0,gangs:[0,0,0],hour:15.4,looted:{},radio:0,stats:{jobs:0,loot:0,busted:0},x:null});
+const fresh=()=>({v:1,name:'',money:2500,carry:0,cap:120000,outfit:0,mask:0,skin:1,hp:100,armor:100,ammo:[60,150,3],mag:[15,30,1],clothes:[0,3,8,9],items:[],kits:2,car:{type:0,color:7,plate:4711,hp:100},hide:0,owned:[0],team:'swh',ride:0,gangs:[0,0,0],pact:[],hour:15.4,looted:{},radio:0,stats:{jobs:0,loot:0,busted:0},x:null});
 const G=window.G={players:new Ents,peds:new Ents,cars:new Ents,wanted:newWanted(),looted:{},vaults:{},hide:0,hour:16.6,time:0,quality:1,sens:1,now:()=>Date.now()/1000,save:fresh(),me:{id:'me',x:0,y:0,z:0,yaw:0,hp:100,st:0,w:0,o:0},play:false};
 G.players.set('me',G.me);G.sim=new Sim(G);G.net=new Net(G);G.pl=new Player(G);G.store_=new Store;G.emit=(...e)=>G.net.emit(...e);
 G.myCar=()=>{for(const c of G.cars.values())if(c.own===G.me.id)return c;return null};G.lootVal=i=>loot[i].val;
@@ -45,6 +45,10 @@ const seenNote={};G.onCast=(e,p,fromHost=true)=>{const[,t,a,b,c,d]=e;if(t==='not
  else if(t==='chat'){const ok=typeof a==='string'?a.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,100).trim():'';if(ok)G.ui.said(b==='b'?'b':'f',p===G.me?'أنت':p?.name||'لاعب',ok,p,p===G.me)}
  else if(t==='bsay'){if(!fromHost&&p!==G.me)return;const q=G.bots().find(q=>q.i===a);if(typeof b==='string')G.ui.said('b',BOTN[a]||'روبوت',b.slice(0,140),q&&!q.in?q.e:null)}
  else if(t==='gmsg'){if(!fromHost&&p!==G.me||typeof b!=='string')return;const g=GANGS[a],x=b.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,140),n=g?g.n:String(c||'الرئيس').slice(0,16);let e=null;if(g)for(const q of G.peds.values())if(q.kind==='r'&&q.seed%NG===a&&q.st!==4){e=q;break}G.ui.said('g',n,x,e,!g&&(G.isChief()),g?.c)}
+ else if(t==='gpact'){if(!fromHost&&p!==G.me)return;const x=GANGS[a],y=GANGS[b];if(!x)return;if(c===2){G.ui.big(x.n+' خانوكم!','كانوا حلفاء، والحين ضدكم','bad');au.sfx.bad()}else if(y)G.ui.toast(c===1?`${x.n} و${y.n} تحالفوا مع بعض`:`انتهى التحالف بين ${x.n} و${y.n}`)}
+ else if(t==='gride'){if((fromHost||p===G.me)&&a===G.me.id)G.ui.toast('ركّبوك سيارتهم. بيودونك معسكرهم')}
+ else if(t==='gsos'){if(!fromHost&&p!==G.me)return;const q=G.players.get(a),n=GANGS[b]?.n||'';if(a===G.me.id)G.ui.toast(c?'انرسلت الرسالة، عصابتك جاية':'ما عندك أحد يجيك. جرّب القفل أو الفدية');else{G.ui.big(`${q?.name||'خويكم'} مخطوف!`,`عند ${n} في معسكر الصحراء، مكانه على الخريطة`,'bad');G.ui.way=[...CAMP.cage];au.sfx.bad()}}
+ else if(t==='gfree'){if(!fromHost&&p!==G.me)return;if(a===G.me.id){const m=G.me,w={saved:['عصابتك حررتك!','ارجعوا للمدينة','good'],paid:['دفعت الفدية','تقدر تمشي','good'],esc:['فتحت القفل، اهرب!','عندك ثواني قبل ما ينتبهون',''],out:['رموك في الشارع','وأخذوا اللي بالشنطة','bad']}[b];if(m.car){m.car=0;m.seat=0}G.pl.safe=b==='esc'?2.5:4;if(b!=='end'){m.x=CAMP.out[0];m.z=CAMP.out[1];m.y=0;if(b==='out'){G.save.carry=0;const s=shops[Math.floor(Math.random()*shops.length)];m.x=s.door.x;m.z=s.door.z;m.y=groundY(m.x,m.z)}}if(w){G.ui.big(...w);b==='out'?au.sfx.bad():au.sfx.good()}G.store()}else if(b!=='end'){G.ui.way=null;G.ui.toast(`${G.players.get(a)?.name||'خويكم'} صار حر`)}}
  else if(t==='gnote'){if((fromHost||p===G.me)&&GANGS[a]){const n=GANGS[a].n;b>0?(G.ui.big('تحالف مع '+n,'معكم في أي فزعة','good'),au.sfx.good()):b<0?(G.ui.big('حرب مع '+n,'انتبهوا من هجومهم','bad'),au.sfx.bad()):G.ui.toast('انتهى التحالف مع '+n)}}
  else if(t==='gsee'){if((fromHost||p===G.me)&&GANGS[a]){au.sfx.star();G.ui.toast(`عصابة ${GANGS[a].n} قدامكم!`)}}
  else if(t==='gdrop'){if(a===G.me.id&&(fromHost||p===G.me)&&b>0&&b<5000){const v=Math.min(G.save.cap-G.save.carry,Math.round(b));if(v>0){G.save.carry+=v;G.ui.gain('غنيمة +'+money(v))}}}
@@ -130,7 +134,7 @@ function frame(){requestAnimationFrame(frame);const raw=clock.getDelta();let dt=
 G.tick=(dt,raw=dt,draw=true)=>{G.time+=dt;U.uTime.value=G.time;
  if(G.play){if(G.net.host)G.hour=(G.hour+dt*24/1500)%24;G.pl.update(dt);if(G.net.host)G.sim.update(dt);G.net.step(dt)}else{const t=G.time*.05;camera.position.set(6.2+Math.sin(t)*.8,2.1+Math.sin(t*.7)*.4,132-((G.time*.9)%70));camera.lookAt(-3+Math.sin(t*.8)*5,6.5,40);if(G.demo)G.sim.update(dt)}
  views(dt);if(fr%12===1)roomLOD(camera.position.x,camera.position.z,G.quality);if(cashIM)pieces(dt);fx.step(dt);foc.copy(G.play?_v.set(G.me.x,0,G.me.z):camera.position).setY(0);camera.getWorldDirection(_v);foc.addScaledVector(_v.setY(0),26);sky.set(G.hour,foc,dt);sky.dome.position.copy(camera.position);if(signMat)signMat.emissiveIntensity=lerp(.12,.95,U.uNight.value);
- if(G.play){G.ui.hud(dt);G.ui.bubbles(camera);G.touchHud();const c=G.me.car?G.cars.get(G.me.car):null;let al=1e9;for(const i of G.alarms())al=Math.min(al,dist2(shops[i].x,shops[i].z,G.me.x,G.me.z));au.loop({car:!!c,v:c?.v||0,gas:c&&G.me.seat===0?G.pl.gas||0:0,slip:c?.slip||0,siren:sirD,alarm:al,inside:!!roomAt(G.me.x,G.me.z)})}
+ if(G.play){$('bag').hidden=!G.pl.cap?.b;G.ui.hud(dt);G.ui.bubbles(camera);G.touchHud();const c=G.me.car?G.cars.get(G.me.car):null;let al=1e9;for(const i of G.alarms())al=Math.min(al,dist2(shops[i].x,shops[i].z,G.me.x,G.me.z));au.loop({car:!!c,v:c?.v||0,gas:c&&G.me.seat===0?G.pl.gas||0:0,slip:c?.slip||0,siren:sirD,alarm:al,inside:!!roomAt(G.me.x,G.me.z)})}
  if(draw){grade.uniforms.t.value=G.time%10;grade.uniforms.hurt.value=G.play?clamp((40-G.me.hp)/40,0,1):0;comp.render(dt)}
  // keep it smooth: trade resolution, then quality, for frame rate
  ft=lerp(ft,raw*1000,.04);if(G.play&&++fc>150&&!document.hidden&&!G.fixed){fc=0;if(ft>30&&scale>.62){scale=Math.max(.6,scale-.12);resize()}else if(ft>38&&cfg.q==null&&G.quality>0){scale=.85;setQ(G.quality-1)}else if(ft<18&&scale<1){scale=Math.min(1,scale+.06);resize()}}};

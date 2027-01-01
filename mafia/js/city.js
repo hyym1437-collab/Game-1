@@ -6,6 +6,8 @@ export const PITCH=96,NB=6,ORG=-288,ROAD=8,WALK=40,LOT=36,LIM=ORG+PITCH*NB;
 export const bc=i=>ORG+PITCH*(i+.5), rc=i=>ORG+PITCH*i;
 export const shops=[],loot=[],hideouts=[],parkSpots=[],signs=[],lampPts=[],trees=[],mapRects=[];
 export const inCity=(x,z)=>Math.abs(x)<LIM+8&&Math.abs(z)<LIM+8;
+// the rival gangs' camp, out in the desert: cage = where a prisoner sits
+export const CAMP={x:-30,z:-372,cage:[-30,-379],out:[-30,-376.2],car:[-17,-362],gate:[-4,-352]};
 export const HOUSE={x:116,z:-358,w:17,d:14};
 export function groundY(x,z){if(z<-340&&Math.abs(x-HOUSE.x)<HOUSE.w/2&&Math.abs(z-HOUSE.z)<HOUSE.d/2)return .15;if(Math.abs(x)>LIM||Math.abs(z)>LIM)return 0;const fx=((x-ORG)%PITCH+PITCH)%PITCH-48,fz=((z-ORG)%PITCH+PITCH)%PITCH-48;return Math.abs(fx)<WALK&&Math.abs(fz)<WALK?.15:0}
 //      V villas C shops B bank T towers J jewellery bank P park W warehouses G garage+fuel H police+hospital
@@ -222,6 +224,17 @@ function garage(g,gl,fb,T,seed){const w=18,d=14,h=4.6;shell(g,gl,T,w,d,h,0x77787
 // weapon and medical crates
 function kit(g,T,s,a,b){g.T=T;const crate=(x,z,c,w=1.5,h=.6,d=.8)=>{g.set(c,.75,0,0,INT(3)).cbox(x,.15,z,w,h,d);g.set(0x2a2c26,.6,.3,0,INT(0));for(const o of[-.38,.38])g.cbox(x+o*w,.15,z,.07,h+.01,d+.02)};crate(a[0],a[1],0x5a6240);crate(a[0]+.2,a[1]-.05,0x4d5536,1.2,1.1,.7);g.set(0x17181a,.4,.6,0,INT(0));for(let i=0;i<3;i++){g.cbox(a[0]-.1,1.27,a[1]-.2+i*.18,.95,.06,.05);g.cbox(a[0]+.1,1.18,a[1]-.2+i*.18,.07,.1,.04)}g.set(0xc8a040,.3,.8,.05,INT(0));for(let i=0;i<8;i++)g.cyl(a[0]-.55+i*.05,.76,a[1]+.25,.012,.012,.07,6);
   crate(b[0],b[1],0xe8e8e2,1.0,.55,.7);g.set(0xe8e8e2,.5,0,0,INT(0)).cbox(b[0]+.05,.7,b[1],.7,.4,.45);g.set(0xc8201c,.5,0,.3,INT(0));g.cbox(b[0]+.05,.86,b[1]+.23,.24,.07,.02);g.cbox(b[0]+.05,.775,b[1]+.23,.07,.24,.02);tb(T,a[0]-.75,a[1]-.4,a[0]+.8,a[1]+.4,0,1.3);tb(T,b[0]-.5,b[1]-.35,b[0]+.5,b[1]+.35,0,1.1);s.guns=tp(T,a[0],a[1]+1);s.med=tp(T,b[0],b[1]+.9)}
+function camp(group){const g=new MB,T=mkT(CAMP.x,CAMP.z,0),q=rng(77);g.T=T;
+  // the cage
+  g.set(0x3b3f44,.45,.7,0,0);const r=1.7,cz=-7;for(const y of[.02,2.35]){g.cbox(0,y,cz-r,r*2,.08,.08);g.cbox(0,y,cz+r,r*2,.08,.08);g.cbox(-r,y,cz,.08,.08,r*2);g.cbox(r,y,cz,.08,.08,r*2)}for(let i=0;i<=12;i++){const a=-r+i*r/6;for(const z of[cz-r,cz+r])g.cbox(a,0,z,.035,2.4,.035);for(const x of[-r,r])g.cbox(x,0,cz+a,.035,2.4,.035)}g.set(0x6a4a2c,.9,0,0,3);for(let i=0;i<8;i++)g.cbox(0,2.42,cz-r+.2+i*.43,r*2+.3,.04,.34);g.set(0xb08a2a,.3,.8,0,0).cbox(.5,1.05,cz+r+.05,.16,.2,.07);g.set(0x6a5f48,.95,0,0,1).cbox(-.9,.02,cz-.9,1.2,.1,1);
+  // tents
+  for(const[x,z,c,k]of[[-10,-5,0x7d6f52,1],[-11,4,0x5d6548,1.1],[10,-7,0x6f6148,1.15],[-3,-15,0x4f5740,1]]){g.set(c,.95,0,0,1).cyl(x,0,z,2.7*k,.12,2.9*k,9);g.set(0x15130f,1,0,0,0).cbox(x+Math.sign(-x)*1.75*k,0,z+1.1,.9,1.35*k,.9);g.set(0x4a3826,.9,0,0,3).cyl(x,2.7*k,z,.05,.04,.7,6);tb(T,x-1.9*k,z-1.9*k,x+1.9*k,z+1.9*k,0,2.2)}
+  // fire, seats, supplies
+  g.set(0x3a2a1c,.95,0,0,3);for(let i=0;i<6;i++){const a=i*1.05;g.cbox(3+Math.cos(a)*.35,.02,2+Math.sin(a)*.35,.7,.14,.16)}g.set(0x6b6458,.95,0,0,1);for(let i=0;i<10;i++){const a=i*.628;g.cbox(3+Math.cos(a)*.95,0,2+Math.sin(a)*.95,.3,.2,.28)}g.set(0xff8a30,.6,0,5,0).cyl(3,.1,2,.32,.02,.95,7);g.set(0xffd070,.6,0,7,0).cyl(3.05,.1,2,.18,.01,.6,7);g.set(0x5a4328,.9,0,0,3);for(const[x,z]of[[3,4.2],[.8,2.4],[5.3,1.6]])g.cbox(x,0,z,1.5,.38,.4);
+  for(const[x,z,w,h]of[[7,5,1.3,.8],[8.2,5.6,1,.7],[7.2,5.1,.9,1.5],[-6,8,1.4,.9]]){g.set(0x5a6240,.8,0,0,3).cbox(x,0,z,w,h,.9);tb(T,x-w/2,z-.45,x+w/2,z+.45,0,h)}for(const[x,z,c]of[[-7.5,8.4,0x7a3a1c],[9.4,3.6,0x2f4f6a],[-5,-11,0x7a3a1c],[6,-11,0x6a4a2a]]){g.set(c,.7,.5,0,5).cyl(x,0,z,.3,.3,.9,14);tb(T,x-.3,z-.3,x+.3,z+.3,0,1)}
+  g.set(0x8a7a58,.98,0,0,1);for(const[x,z,n,a]of[[-15,-12,6,0],[15,-13,5,0],[-15,11,5,0]])for(let i=0;i<n;i++)for(let j=0;j<3;j++)g.cbox(x+(i-n/2)*.8+(j%2)*.4,j*.26,z,.78,.25,.42);for(const[x,z]of[[-15,-12],[15,-13],[-15,11]])tb(T,x-2.6,z-.3,x+2.6,z+.3,0,.8,{see:true});
+  g.set(0x4a3826,.9,0,0,3);for(const[x,z]of[[16,10],[19,4]])g.cyl(x,0,z,.07,.06,5,8);g.set(0x1a1a1c,.9,0,0,1).box(16.1,3.5,9.9,18.6,4.9,9.95);g.set(0xc8c4b8,.8,0,.2,0).cbox(17.3,4.1,9.97,.5,.5,.02);
+  const m=new THREE.Mesh(g.geo(),mats.gen);m.castShadow=m.receiveShadow=true;group.add(m);mapRects.push([mkT(CAMP.x,CAMP.z-3,0),30,26,'hide'])}
 // the gang starts in a ruined house in the desert north of the city
 function oldHouse(group){const g=new MB,gl=new MB,fb=new FB;gl.set(0xffffff);const T=mkT(HOUSE.x,HOUSE.z,0),w=HOUSE.w,d=HOUSE.d,h=3.7,W=w/2,D=d/2,q=rng(31);shell(g,gl,T,w,d,h,0x6a5f52,0x9a8a74,'wall',3.2);g.T=T;const wall=0x9c8769;
   g.set(wall,.95,0,0,1).box(-W-.1,h,-D-.1,W+.1,h+.25,D+.1);for(let i=0;i<22;i++){const x=-W+i*w/21;if(q()<.72)g.box(x-.4,h+.25,D-.25,x+.4,h+.4+q()*.7,D+.08);if(q()<.6)g.box(x-.4,h+.25,-D-.08,x+.4,h+.3+q()*.8,-D+.25)}for(let i=0;i<18;i++){const z=-D+i*d/17;for(const s of[-1,1])if(q()<.65)g.box(s*W-.2,h+.25,z-.4,s*W+.1,h+.3+q()*.8,z+.4)}
@@ -278,7 +291,7 @@ export function buildCity(scene){const M=mats,group=new THREE.Group();let ci=0;c
     else if(k==='V'){for(let i=0;i<3;i++){const x=X-24+i*24;if(i===1&&(r+c)%5===1&&hideouts.length<5){hideout(g,gl,fb,mkT(x,Z+LOT-8,0),'فيلا آمنة',60000,seed)}else villa(g,fb,x,Z+LOT-11,0,seed*3+i);villa(g,fb,x,Z-LOT+11,2,seed*5+i)}for(let i=0;i<4;i++)trees.push([X-30+i*20,Z,.9+R()*.4])}
     for(const s of[-1,1])for(const q of[-26,-9,9,26]){if(R()<.55&&k!=='W')trees.push([X+q+3,Z+s*38.6,.75+R()*.35]);if(R()<.4&&k!=='W')trees.push([X+s*38.6,Z+q+3,.75+R()*.35])}
     const add=(b,m,cast)=>{if(!b.k)return;const ms=new THREE.Mesh(b.geo(),m);ms.castShadow=cast;ms.receiveShadow=m!==M.glass;ms.matrixAutoUpdate=false;group.add(ms);return ms};{const m=add(FI,M.gen,true);if(m)rooms.push({m,x:X,z:Z})}add(g,M.gen,true);add(fb,M.facade,true);add(gl,M.glass,false)}
-  hideouts.sort((a,b)=>(a.price===7000?1e9:a.price)-(b.price===7000?1e9:b.price));oldHouse(group);hideouts.unshift(hideouts.pop());hideouts.forEach((h,i)=>h.id=i);
+  hideouts.sort((a,b)=>(a.price===7000?1e9:a.price)-(b.price===7000?1e9:b.price));oldHouse(group);camp(group);hideouts.unshift(hideouts.pop());hideouts.forEach((h,i)=>h.id=i);
   // curbside parking spots
   const q=rng(77);for(let i=0;i<=NB;i++)for(let j=0;j<NB;j++)for(let s=0;s<2;s++){if(q()<.62)parkSpots.push({x:rc(i)+(s?6.7:-6.7),z:bc(j)+(q()-.5)*46,yaw:s?Math.PI:0});if(q()<.62)parkSpots.push({z:rc(i)+(s?6.7:-6.7),x:bc(j)+(q()-.5)*46,yaw:s?Math.PI/2:-Math.PI/2})}
   // outer wall of the world
