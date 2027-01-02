@@ -6,7 +6,7 @@ const V3=THREE.Vector3,QT=THREE.Quaternion;const DATA={};export const PART=['ski
 // pictures shared by everybody: skin, hair cards, and one sheet per outfit (r = cloth shade, g b = folds)
 const TEX={},PRE={};const pre=()=>Promise.all([['skin_m',1],['skin_f',1],['hair',1],['suit2'],['suit3'],['suit5'],['suit7']].map(([n,c])=>new Promise(r=>{PRE[n]=r;tex(n,c)})));const tex=(n,c)=>{if(TEX[n])return TEX[n];const t=new THREE.TextureLoader().load(new URL(`../data/${n}.webp`,import.meta.url).href,()=>PRE[n]?.(),undefined,()=>PRE[n]?.());if(c)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return TEX[n]=t};
 const dec=(b,A)=>{const x=atob(b),u=new Uint8Array(x.length);for(let i=0;i<x.length;i++)u[i]=x.charCodeAt(i);return new A(u.buffer)};
-export async function loadPeople(on){let n=0;const tx=pre();for(const s of'mf'){const r=await fetch(new URL(`../data/human_${s}.json`,import.meta.url));const d=await r.json();const Pq=dec(d.P,Int16Array),p=new Float32Array(Pq.length);for(let i=0;i<p.length;i++)p[i]=Pq[i]/1e4;const L0=dec(d.L0,Uint16Array),L1=dec(d.L1,Uint16Array);
+export async function loadPeople(on){let n=0;const tx=pre();for(const s of'mf'){const r=await fetch(new URL(`../data/human_${s}.json?v=17`,import.meta.url));const d=await r.json();const Pq=dec(d.P,Int16Array),p=new Float32Array(Pq.length);for(let i=0;i<p.length;i++)p[i]=Pq[i]/1e4;const L0=dec(d.L0,Uint16Array),L1=dec(d.L1,Uint16Array);
   const tmp=new THREE.BufferGeometry();tmp.setAttribute('position',new THREE.BufferAttribute(p,3));tmp.setIndex(new THREE.BufferAttribute(L0,1));tmp.computeVertexNormals();
   const N=p.length/3,part=new Float32Array(N),C=dec(d.C,Uint8Array);for(const q of d.parts)part.fill(PIX(q.n),q.v0,q.v0+q.nv);
   // vertices only used by the light version need normals too
