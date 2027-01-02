@@ -74,4 +74,7 @@ export const patch=(mat,key,fn)=>{mat.onBeforeCompile=s=>{for(const k in U)s.uni
 // Entities that own a 3D view: taking one out of the list always takes its body out of the scene too
 export class Ents extends Map{delete(k){const e=this.get(k);if(e?.view){e.view.dispose();e.view=null}return super.delete(k)}clear(){for(const e of this.values())if(e.view){e.view.dispose();e.view=null}super.clear()}}
 
-export const NG=8; // rival gangs
+export const NG=12; // rival gangs
+
+// the rival gangs by name and colour, used by the map, the camps and the chat
+export const GN=[['الذيابة','#e0566a'],['العقارب','#e8b83a'],['الظل','#a98bff'],['النمور','#ff9a4d'],['الصقور','#6fc3ff'],['البرق','#4fe0c4'],['الملثمين','#d9dde2'],['عيال الحارة','#b6e05a'],['الكواسر','#9a9aa4'],['القراصنة','#d9c49a'],['الأشباح','#ee7fd0'],['الرماة','#7f98ff']];
