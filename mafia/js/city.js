@@ -5,6 +5,8 @@ import {MB,U,patch,addBox,rng,hash,TAU,clamp,lerp,dist2,GN} from './util.js';
 export const PITCH=96,NB=8,ORG=-384,ROAD=8,WALK=40,LOT=36,LIM=ORG+PITCH*NB;
 export const bc=i=>ORG+PITCH*(i+.5), rc=i=>ORG+PITCH*i;
 export const shops=[],loot=[],hideouts=[],parkSpots=[],signs=[],lampPts=[],trees=[],mapRects=[];
+// small shops close at ten at night and open at six; banks, supermarkets and workshops never close
+export const isNight=h=>h>=22||h<6;
 export const inCity=(x,z)=>Math.abs(x)<LIM+8&&Math.abs(z)<LIM+8;
 // the rival gangs' camp, out in the desert: cage = where a prisoner sits
 // every rival gang has a headquarters of its own in the desert around the city: [x, z, which way it faces]
@@ -22,7 +24,7 @@ const cnt={};const nameOf=t=>{const l=NAMES[t],k=cnt[t]=(cnt[t]||0)+1;return l[(
 const UNITS=[['clothes','market','food','perfume','shoes','elec','cafe','food','books','barber','pharm','toys'],['market','furn','guns','food','sweets','exch','clothes','optics','flowers','food','laundry','house'],['food','elec','carpet','market','cafe','perfume','jewel','shoes','barber','food','toys','estate'],['books','food','market','sweets','pharm','house','cafe','clothes','elec','optics','flowers','furn'],['jewel','perfume','food','laundry','market','exch','barber','shoes','cafe','clothes','carpet','toys'],['sweets','market','books','food','guns','furn','elec','house','optics','flowers','food','cafe'],['clothes','cafe','food','market','perfume','carpet','shoes','exch','toys','elec','barber','laundry'],['market','jewel','furn','food','sweets','books','pharm','flowers','clothes','house','cafe','optics'],['shoes','food','elec','perfume','barber','market','toys','guns','cafe','carpet','laundry','food'],['food','sweets','market','furn','optics','house','clothes','cafe','books','perfume','flowers','shoes'],['market','laundry','barber','food','cafe','toys','elec','carpet','sweets','clothes','furn','pharm']];
 const WALLS=[0xd9c9a8,0xcdb891,0xe6dcc8,0xb9a58a,0xc7b7a3,0xdedad2,0xa8977f,0xd3bfa4,0x9c9890,0xe9e3d6];
 const mkT=(x,z,r=0)=>({c:[1,0,-1,0][r],s:[0,1,0,-1][r],x,z,r});
-const tp=(T,x,z)=>[T.c*x+T.s*z+T.x,-T.s*x+T.c*z+T.z];
+export const tp=(T,x,z)=>[T.c*x+T.s*z+T.x,-T.s*x+T.c*z+T.z];
 const tb=(T,x0,z0,x1,z1,y0,y1,o)=>{const a=tp(T,x0,z0),b=tp(T,x1,z1);return addBox(a[0],a[1],b[0],b[1],y0,y1,o)};
 const yawOf=T=>Math.atan2(T.s,T.c); // facing of local +z
 
@@ -145,11 +147,11 @@ function counter(g,T,x,z,w,s,color=0x5a4030){g.set(color,.45,0,0,INT(3)).cbox(x,
 function shelf(g,T,x,z,len,along='z',h=1.75){const w=.9;g.set(0xb9bcc0,.4,.5,0,INT(0));const L=along==='z'?[w,len]:[len,w];g.cbox(x,.15,z,L[0],.12,L[1]);g.cbox(x,.15,z,along==='z'?.06:len,h,along==='z'?len:.06);
   for(let k=0;k<4;k++){const y=.28+k*.4;g.set(0xc8cacc,.4,.4,0,INT(0)).cbox(x,y-.03,z,L[0],.03,L[1]);g.set(0xffffff,.55,0,.12,INT(6));if(along==='z'){g.box(x-w/2+.05,y,z-len/2+.05,x+w/2-.05,y+.3,z+len/2-.05,'D')}else g.box(x-len/2+.05,y,z-w/2+.05,x+len/2-.05,y+.3,z+w/2-.05,'D')}
   tb(T,x-L[0]/2,z-L[1]/2,x+L[0]/2,z+L[1]/2,0,h+.1)}
-function register(type,T,w,d,name){const s={id:shops.length,type,name,x:T.x,z:T.z,T,w,d,loot:[],spots:[],yaw:yawOf(T)};const q=tp(T,0,d/2+2.2),i=tp(T,0,d/2-2);s.door={x:q[0],z:q[1]};s.inside={x:i[0],z:i[1]};shops.push(s);return s}
+function register(type,T,w,d,name){const s={id:shops.length,type,name,small:!['bank','garage','market','cars'].includes(type),x:T.x,z:T.z,T,w,d,loot:[],spots:[],yaw:yawOf(T)};const q=tp(T,0,d/2+2.2),i=tp(T,0,d/2-2);s.door={x:q[0],z:q[1]};s.inside={x:i[0],z:i[1]};shops.push(s);return s}
 const STY={market:[0xd8d4c8,0xe8e2d2,'#0b6b3a','#fff'],elec:[0x8f979c,0xdfe4e8,'#10131a','#4fd0ff'],pharm:[0xe4e8ea,0xf2f6f4,'#ffffff','#0a8f4d'],clothes:[0xb99a72,0xeae0d0,'#1c1714','#e8cf9a'],guns:[0x54483a,0x6f6552,'#2b2a22','#d9c27a'],food:[0xa87850,0xe9cfa4,'#a3231b','#ffe9b8'],jewel:[0x8a7a66,0x6a5444,'#0c0a08','#f1cf7a'],exch:[0xcfd3d6,0xe6e2d4,'#0d3b66','#ffffff'],estate:[0xb8a890,0xe8e0d2,'#23424a','#ffffff'],cars:[0xcfd2d4,0xeeeeee,'#111418','#ff5040'],perfume:[0xb89f84,0xe4d3bc,'#3b2a4a','#f0d9a8'],shoes:[0xc9c4ba,0xe2ddd2,'#7a2a1c','#fff'],cafe:[0x7c5a3e,0xcbb594,'#2a1a12','#f0c890'],books:[0x9a7652,0xe2d6be,'#164a5a','#fff'],barber:[0xd4d6d6,0xbfd0d2,'#101418','#ff6a5a'],toys:[0xcfd8c8,0xf0e6c4,'#c2410c','#fff'],furn:[0x8e7050,0xe0d6c8,'#3a2c20','#fff'],sweets:[0xe0c8b8,0xf2dfd2,'#8a1f4a','#fff'],optics:[0xd8dcde,0xe8ecee,'#0f3a4a','#fff'],flowers:[0xb8b2a0,0xe4e8da,'#23512e','#fff'],laundry:[0xd0dade,0xdfe9ec,'#175a86','#fff'],house:[0xcfc8ba,0xe6e0d2,'#5a3a12','#fff'],carpet:[0x8a6a50,0xdccab0,'#6a1f1a','#ffe2b0']};
 let FI=null;export const rooms=[];
 function shop(g,gl,fb,T,w,d,type,floors,col,style,seed){const h=4.2,st=STY[type];shell(g,gl,T,w,d,h,st[0],st[1]);const g0=g;g=FI;const name=nameOf(type),s=register(type,T,w,d,name),W=w/2,D=d/2,B=-D;
-  sign(T,0,h-.44,D+.09,Math.min(w-1,8.4),.82,name,st[2],st[3]);
+  s.gate=tb(T,-1.33,D-.14,1.33,D+.06,-9,-8);sign(T,0,h-.44,D+.09,Math.min(w-1,8.4),.82,name,st[2],st[3]);
   dress(g,T,w,d,seed,type);const cz=B+3.0,cw=Math.min(5,w-6);s.clerk={p:tp(T,-.4,cz-1.0),yaw:s.yaw};s.serve={p:tp(T,-.2,cz+1.2)};
   g.T=T;
   if(type==='jewel'){counter(g,T,0,cz,cw,s,0x201814);const L=[];for(let i=0;i<3;i++){L.push([-W+1.3,-D+5.6+i*2.9,0],[W-1.3,-D+5.6+i*2.9,0])}L.push([-1.6,.8,1],[1.6,.8,1]);
@@ -258,7 +260,7 @@ function camp(group,C){const g=new MB,T=mkT(C.x,C.z,C.r),q=rng(77+C.g),FC=parseI
   g.set(0x3b3f44,.45,.7,0,0);const r=1.7,cz=-7;for(const y of[.02,2.35]){g.cbox(0,y,cz-r,r*2,.08,.08);g.cbox(0,y,cz+r,r*2,.08,.08);g.cbox(-r,y,cz,.08,.08,r*2);g.cbox(r,y,cz,.08,.08,r*2)}for(let i=0;i<=12;i++){const a=-r+i*r/6;for(const z of[cz-r,cz+r])g.cbox(a,0,z,.035,2.4,.035);for(const x of[-r,r])g.cbox(x,0,cz+a,.035,2.4,.035)}g.set(0x6a4a2c,.9,0,0,3);for(let i=0;i<8;i++)g.cbox(0,2.42,cz-r+.2+i*.43,r*2+.3,.04,.34);g.set(0xb08a2a,.3,.8,0,0).cbox(.5,1.05,cz+r+.05,.16,.2,.07);g.set(0x6a5f48,.95,0,0,1).cbox(-.9,.02,cz-.9,1.2,.1,1);
   // a second cage for the rest of the crew, a flag and a board in the gang's colour, and their own house
   g.set(0x3b3f44,.45,.7,0,0);for(const y of[.02,2.35])for(const a of[-1,1]){g.cbox(-4.6,y,cz+a*1.5,3,.08,.08);g.cbox(-4.6+a*1.5,y,cz,.08,.08,3)}for(let i=0;i<=10;i++){const a=-1.5+i*.3;for(const e of[-1.5,1.5]){g.cbox(-4.6+a,0,cz+e,.035,2.4,.035);g.cbox(-4.6+e,0,cz+a,.035,2.4,.035)}}
-  g.set(0x8d8f92,.4,.7,0,0).cyl(-1.5,0,9,.07,.05,7,8);g.set(FC,.8,0,.25,1).box(-1.45,5.3,8.98,1.5,6.9,9.02);g.set(0x3a2c20,.9,0,0,3);for(const x of[2.6,9.4])g.cbox(x,0,11.6,.16,3.2,.16);g.set(FC,.7,0,.3,0).box(2.4,2.05,11.5,9.6,3.35,11.6);sign(T,6,2.7,11.66,6.6,.95,'مقر '+GN[C.g][0],'#15161a',GN[C.g][1]);
+  g.set(0x8d8f92,.4,.7,0,0).cyl(-1.5,0,9,.07,.05,7,8);g.set(0x3a2c20,.9,0,0,3);for(const x of[2.6,9.4])g.cbox(x,0,11.6,.16,3.2,.16);g.set(FC,.7,0,.3,0).box(2.4,2.05,11.5,9.6,3.35,11.6);sign(T,6,2.7,11.66,6.6,.95,'مقر '+GN[C.g][0],'#15161a',GN[C.g][1]);
   g.set(0x8c7558,.95,0,0,1).cbox(0,0,-13,11,3.1,5);g.set(0x5d4c3a,.95,0,0,3).cbox(0,3.1,-13,11.6,.25,5.6);g.set(0x17120e,.9,0,0,0).cbox(1.2,0,-10.48,1.2,2.2,.06);for(const x of[-3,3.9])g.set(0xffc67a,.5,0,1.6,0).cbox(x,1.3,-10.48,1.1,.9,.05);tb(T,-5.5,-15.5,5.5,-10.5,0,3.3);
   // tents
   for(const[x,z,c,k]of[[-11.5,-5,0x7d6f52,1],[-11,4,0x5d6548,1.1],[10.5,-7,0x6f6148,1.15]]){g.set(c,.95,0,0,1).cyl(x,0,z,2.7*k,.12,2.9*k,9);g.set(0x15130f,1,0,0,0).cbox(x+Math.sign(-x)*1.75*k,0,z+1.1,.9,1.35*k,.9);g.set(0x4a3826,.9,0,0,3).cyl(x,2.7*k,z,.05,.04,.7,6);tb(T,x-1.9*k,z-1.9*k,x+1.9*k,z+1.9*k,0,2.2)}

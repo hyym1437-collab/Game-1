@@ -9,7 +9,8 @@ export const TYPES=[
  {id:2,name:'رياضية',L:4.45,W:.98,wb:1.32,r:.345,belt:.86,hood:.80,deck:.94,top:1.20,cab:[.92,.12,-.68,-1.78],seats:2,vmax:70,acc:15,mass:.95,price:95000},
  {id:3,name:'ونيت',L:5.35,W:.98,wb:1.68,r:.40,belt:1.08,hood:1.08,deck:1.06,top:1.80,cab:[1.10,.50,-.72,-1.0],bed:true,seats:5,vmax:44,acc:7.8,mass:1.4,price:24000},
  {id:4,name:'دورية',L:4.75,W:.94,wb:1.40,r:.35,belt:.98,hood:.95,deck:1.02,top:1.48,cab:[.98,.30,-.95,-1.72],seats:5,vmax:56,acc:11,mass:1.1,police:true,price:0},
- {id:5,name:'فان',L:5.2,W:1.0,wb:1.62,r:.36,belt:1.15,hood:1.10,deck:1.2,top:2.05,cab:[1.75,1.15,-2.42,-2.55],seats:5,vmax:41,acc:6.8,mass:1.5,price:19000}];
+ {id:5,name:'فان',L:5.2,W:1.0,wb:1.62,r:.36,belt:1.15,hood:1.10,deck:1.2,top:2.05,cab:[1.75,1.15,-2.42,-2.55],seats:5,vmax:41,acc:6.8,mass:1.5,price:19000},
+ {id:6,name:'شاحنة فلوس',L:6.2,W:1.14,wb:1.85,r:.46,belt:1.5,hood:1.32,deck:1.55,top:2.6,cab:[2.05,1.5,-2.86,-3.0],seats:2,vmax:30,acc:5,mass:3,armor:true,price:0}];
 export const PAINT=[0xe9e9e6,0x101113,0x8d9296,0x5b0f12,0x12284a,0xb9a47c,0x2c3a2f,0x3e4348,0xa8421a,0x0f5a6b,0x5a4632,0xc9b23a];
 export const PAINT_N=['أبيض','أسود','فضي','عنابي','كحلي','ذهبي رملي','زيتي','رمادي','برتقالي','فيروزي','بني','أصفر'];
 const geoC=[];
@@ -97,6 +98,10 @@ function extras(t){const g=new MB,H=t.L/2;g.set(0x0a0a0b,.95,0,0,0);for(const z 
   g.box(-t.W*.6,.2,-H+.4,t.W*.6,.26,H-.4);
   for(const s of[-1,1]){const x=s*(t.W*.92),z=t.cab[0]-.32,y=t.belt+.02;g.set(0x0c0c0d,.4,.1,0,0).box(x,y,z-.02,x+s*.10,y+.035,z+.03);g.set(0x15161a,.25,.2,0,0).box(x+s*.07,y+.0,z-.045,x+s*.24,y+.135,z+.055);g.set(0xcfd8dc,.03,1,0,0).box(x+s*.085,y+.015,z-.052,x+s*.23,y+.12,z-.046)}
   if(t.police){g.set(0x101114,.3,.3,0,0).box(-.60,t.top+.0,-.42,.60,t.top+.05,-.18)}
+  if(t.armor){const W=t.W,y=t.belt+.02,Y=t.top-.1; // steel plates over the sides, gold stripe, back doors, vents and a beacon
+    g.set(0x3d4a44,.5,.45,0,0);for(const s of[-1,1]){g.box(s*(W-.1),y,-2.95,s*(W+.035),Y,1.0);g.set(0xd8a93a,.4,.4,.12,0).box(s*(W+.03),y+.28,-2.95,s*(W+.05),y+.46,1.0);g.set(0x0c0d0e,.2,.4,0,0).box(s*(W+.03),y+.62,.1,s*(W+.05),y+.84,.75);g.set(0x3d4a44,.5,.45,0,0)}
+    g.box(-W+.06,.55,-H-.04,W-.06,Y,-H+.3);g.set(0x232a27,.6,.3,0,0).box(-.02,.6,-H-.06,.02,Y-.05,-H);g.set(0xb9bdc0,.3,.9,0,0);for(const s of[-1,1]){g.cbox(s*.16,1.25,-H-.08,.06,.5,.06);for(const k of[.8,2.1])g.cbox(s*(W-.16),k,-H-.06,.16,.1,.06)}g.set(0xd8a93a,.4,.4,.12,0).box(-W+.06,y+.28,-H-.055,W-.06,y+.46,-H-.03);
+    g.set(0x2c3531,.6,.3,0,0).box(-.8,t.top-.02,-2.4,.8,t.top+.1,.4);g.set(0xffa51e,.4,0,2.4,0).cbox(0,t.top+.08,.7,.5,.12,.2);g.set(0x15181a,.6,.4,0,0).box(-W+.05,.42,H-.12,W-.05,.78,H+.1)}
   if(t.bed){const W=t.W*.9;g.set(0x0b0b0c,.6,.2,0,0);for(const s of[-1,1])g.box(s*W,t.belt+.01,t.cab[3]-.03,s*(W-.05),t.belt+.07,-H+.12)}
   return g.geo()}
 export class CarView{constructor(scene,type,color,plate){const t=this.t=TYPES[type];this.type=type;let G=geoC[type];if(!G){const m=paintMat(t);G=geoC[type]={body:bodyGeo(t),cab:cabinGeo(t,0,true),ext:extras(t),mat:m}}
